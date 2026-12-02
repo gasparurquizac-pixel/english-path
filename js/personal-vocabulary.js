@@ -277,5 +277,13 @@
    revealed=false;draw();
   });
  }
- window.klevyVocabulary={open(){practice=null;revealed=false;draw()}};
+ function lookup(surface){
+  const term=identity(surface);
+  if(!term)return null;
+  const matches=saved.cards.filter(card=>!card.inactive&&identity(card.term)===term);
+  if(!matches.length)return null;
+  return {meanings:[...new Set(matches.map(card=>card.translation))],phrase:term.includes(' '),
+   example:matches.find(card=>card.example)?.example||''};
+ }
+ window.klevyVocabulary={lookup,open(){practice=null;revealed=false;draw()}};
 })();
