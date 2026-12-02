@@ -136,7 +136,11 @@
  function draw(message=''){
   screen=root.querySelector('#personal-vocabulary');
   if(!screen)return;
-  const config=window.klevyVocabularyGoogle;
+  const config=window.klevyVocabularyGoogle ?? {
+   clientId:'51263963917-4iqm0b6panjfmsbsl0qstub8npm6gtse.apps.googleusercontent.com',
+   projectNumber:'51263963917',
+   apiKey:''
+  };
   const enabled=!!(config?.clientId&&config?.apiKey&&config?.projectNumber);
   const due=saved.cards.filter(card=>!card.inactive&&card.due<=Date.now());
   const pending=saved.cards.filter(card=>card.pending).length;
