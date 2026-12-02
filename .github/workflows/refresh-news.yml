@@ -1,0 +1,52 @@
+name: Actualizar noticia de Klevy
+
+on:
+  schedule:
+    - cron: '17 11 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/refresh-news.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: klevy-news-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Refresh the public NASA snapshot
+        run: |
+          node --input-type=module <<'JS'
+          import { writeFile } from 'node:fs/promises';
+          import { parseFeed, dayKey } from './functions/api/news.js';
+          const now = Date.now();
+          const response = await fetch('https://www.nasa.gov/feed/', {
+            headers: { Accept: 'application/rss+xml, application/xml, text/xml' },
+            signal: AbortSignal.timeout(20000),
+          });
+          if (!response.ok) throw Error('NASA RSS HTTP ' + response.status);
+          const [article] = parseFeed(await response.text(), now);
+          if (!article) throw Error('NASA RSS returned no eligible recent items');
+          await writeFile('news/latest.json', JSON.stringify({
+            version: 1, selectionDay: dayKey(now), checkedAt: new Date(now).toISOString(), article,
+          }, null, 2) + '\n');
+          console.log(article.title, article.publishedAt);
+          JS
+          if git diff --quiet -- news/latest.json; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add news/latest.json
+          git commit -m 'Refresh Klevy news snapshot'
+          git push origin HEAD:main
