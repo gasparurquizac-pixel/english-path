@@ -7,7 +7,29 @@ function ensure(){state.news={selections:{},drafts:{},records:{},...state.news};
 function saveNews(){if(save())return true;const el=document.querySelector('#news-status');if(el)el.textContent='No se pudo guardar en este navegador. Tu texto sigue disponible durante esta sesión.';return false}
 function valid(p){if(!p||p.version!==1||!p.article)return false;const a=p.article;try{const u=new URL(a.url);return u.protocol==='https:'&&(u.hostname==='nasa.gov'||u.hostname.endsWith('.nasa.gov'))&&a.id===a.url&&typeof a.title==='string'&&typeof a.excerpt==='string'&&a.excerpt.length>=40&&a.excerpt.length<=3000&&a.title.length<400&&Number.isFinite(Date.parse(a.publishedAt))&&Date.parse(a.publishedAt)<=Date.now()+60000&&Number.isFinite(Date.parse(p.checkedAt))}catch{return false}}
 async function getJSON(url){const r=await fetch(url,{cache:'no-cache',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('fetch');return r.json()}
-async function load(){ensure();const d=day(),cached=state.news.selections[d];if(valid(cached)&&!cached.fallback)return cached;if(loading)return loading;loading=(async()=>{let p;try{p=await getJSON('api/news');if(!valid(p)||p.selectionDay!==d)throw Error('invalid');p.fallback=false}catch{const candidates=Object.values(state.news.selections).filter(valid).sort((a,b)=>Date.parse(b.checkedAt)-Date.parse(a.checkedAt));p=candidates[0];if(!p){try{p=await getJSON('news/latest.json')}catch{}}if(!valid(p))throw Error('unavailable');p={...p,fallback:true}}
+const publishedSnapshot='https://raw.githubusercontent.com/gasparurquizac-pixel/english-path/main/news/latest.json';
+const onGitHubPages=location.hostname==='gasparurquizac-pixel.github.io';
+const isRecent=p=>valid(p)&&Date.now()-Date.parse(p.article.publishedAt)<=30*864e5;
+async function load(){
+ ensure();
+ const d=day(),cached=state.news.selections[d];
+ if(isRecent(cached)&&!cached.fallback)return cached;
+ if(loading)return loading;
+ loading=(async()=>{
+  const source=onGitHubPages?publishedSnapshot+'?day='+encodeURIComponent(d):'api/news';
+  let p;
+  try{p=await getJSON(source)}catch{}
+  if(isRecent(p)&&p.selectionDay===d){
+   p={...p,fallback:false};
+  }else{
+   let bundled;
+   try{bundled=await getJSON('news/latest.json')}catch{}
+   p=[p,bundled,...Object.values(state.news.selections)].filter(isRecent)
+     .sort((a,b)=>Date.parse(b.article.publishedAt)-Date.parse(a.article.publishedAt)
+       ||Date.parse(b.checkedAt)-Date.parse(a.checkedAt))[0];
+   if(!p)throw Error('unavailable');
+   p={...p,fallback:true};
+  }
 try{curatedPromise=curatedPromise||getJSON('news/curated.json').catch(()=>{curatedPromise=null;return {}});const all=await curatedPromise;p.adaptation=all[p.article.id]||p.adaptation||null}catch{}state.news.selections[d]=p;for(const k of Object.keys(state.news.selections).sort().slice(0,-7))delete state.news.selections[k];saveNews();return p})().finally(()=>{loading=null});return loading}
 function media(){window.klevyProductive.cleanup();window.klevyWordHelp?.close();root.querySelectorAll('audio').forEach(a=>a.pause());stopVoice()}
 function cancel(){epoch++;media();current=null;payload=null}
