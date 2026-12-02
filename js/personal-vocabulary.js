@@ -1,6 +1,7 @@
 (() => {
  const root = document.querySelector('#app');
  const key = 'klevy-personal-vocabulary-v1';
+ const pickerKey = 'klevy-google-picker-browser-key';
  const scope = 'https://www.googleapis.com/auth/drive.file';
  let saved = { file: '', cards: [] };
  try {
@@ -141,14 +142,25 @@
    projectNumber:'51263963917',
    apiKey:''
   };
-  const enabled=!!(config?.clientId&&config?.apiKey&&config?.projectNumber);
+  let localKey='';
+  try{localKey=localStorage.getItem(pickerKey)||''}catch{}
+  const connection={...config,apiKey:config.apiKey||localKey};
+  const enabled=!!(connection.clientId&&connection.apiKey&&connection.projectNumber);
   const due=saved.cards.filter(card=>!card.inactive&&card.due<=Date.now());
   const pending=saved.cards.filter(card=>card.pending).length;
   if(!current) {current=due[0];revealed=false;}
-  screen.innerHTML='<h2>Mi vocabulario</h2><p id="pv-status" role="status"></p><p id="pv-count"></p><button id="pv-sync" disabled></button><button id="pv-change" hidden disabled>Elegir otra planilla</button><article id="pv-card"></article>';
+  screen.innerHTML='<h2>Mi vocabulario</h2><p id="pv-status" role="status"></p><p id="pv-count"></p><details id="pv-settings"><summary>Configurar clave de Google Picker</summary><form id="pv-key-form"><label for="pv-key">Clave de navegador restringida</label> <input id="pv-key" type="password" autocomplete="off" spellcheck="false" required> <button type="submit">Guardar clave</button></form></details><button id="pv-sync" disabled></button><button id="pv-change" hidden disabled>Elegir otra planilla</button><article id="pv-card"></article>';
   const find=id=>screen.querySelector('#'+id);
   const status=find('pv-status'), syncButton=find('pv-sync'), change=find('pv-change');
-  status.textContent=message||(!enabled?'La conexión con Google todavía necesita configuración.':'Cargando conexión con Google…');
+  status.textContent=message||(!enabled?'Guardá la clave de navegador para conectar Google Sheets.':'Cargando conexión con Google…');
+  find('pv-settings').open=!enabled;
+  find('pv-key-form').onsubmit=event=>{
+   event.preventDefault();
+   const value=find('pv-key').value.trim();
+   if(!/^AIza[A-Za-z0-9_-]{35}$/.test(value)){status.textContent='Pegá la clave de API completa de Google Picker.';return;}
+   try{localStorage.setItem(pickerKey,value);draw('Clave guardada en este navegador.')}
+   catch{status.textContent='No se pudo guardar la clave en este navegador.'}
+  };
   find('pv-count').textContent=saved.cards.filter(card=>!card.inactive).length+' expresiones guardadas · '+due.length+' para practicar · '+pending+' repasos sin enviar';
   syncButton.textContent=saved.file?'Actualizar desde Google Sheets':'Elegir planilla de Google Sheets';
   change.hidden=!saved.file;
@@ -156,8 +168,8 @@
    if(!message)status.textContent='';
    syncButton.disabled=false;change.disabled=false;
   }).catch(()=>{status.textContent='No se pudo cargar Google. Volvé a abrir esta sección para reintentar.'});
-  syncButton.onclick=()=>sync(config,syncButton,status,false);
-  change.onclick=()=>sync(config,change,status,true);
+  syncButton.onclick=()=>sync(connection,syncButton,status,false);
+  change.onclick=()=>sync(connection,change,status,true);
   if(!current)return;
   const card=find('pv-card');
   const heading=document.createElement('h3');
