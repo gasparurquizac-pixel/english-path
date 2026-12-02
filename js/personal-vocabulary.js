@@ -8,7 +8,7 @@
   const raw = JSON.parse(localStorage.getItem(key));
   if (raw && Array.isArray(raw.cards)) saved = raw;
  } catch {}
- let screen, current, revealed = false, busy = false, sdk;
+ let screen, practice=null, revealed=false, busy=false, sdk;
  const clean = value => String(value ?? '').trim();
  const identity = value => clean(value).normalize('NFKC').toLowerCase().replace(/\s+/g, ' ');
  function rowsToCards(values, oldCards = []){
@@ -52,6 +52,11 @@
  function sheetDate(time){
   const date=new Date(time);
   return Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/86400000+25569;
+ }
+ function sessionCards(cards,now){
+  return cards.filter(card=>!card.inactive&&card.due<=now)
+   .sort((a,b)=>Number(!a.due)-Number(!b.due)||a.due-b.due)
+   .slice(0,10);
  }
  function write(next){
   localStorage.setItem(key,JSON.stringify(next));
@@ -126,7 +131,6 @@
     for(const {card} of updates){card.review=card.pending.after;delete card.pending;}
    }
    write({file,cards});
-   current=null;
    const pending=cards.filter(card=>card.pending).length;
    if(screen?.isConnected)draw(pending
     ? 'Vocabulario actualizado. Quedaron '+pending+' repasos pendientes por cambios, duplicados o fórmulas en la planilla.'
@@ -148,8 +152,7 @@
   const enabled=!!(connection.clientId&&connection.apiKey&&connection.projectNumber);
   const due=saved.cards.filter(card=>!card.inactive&&card.due<=Date.now());
   const pending=saved.cards.filter(card=>card.pending).length;
-  if(!current) {current=due[0];revealed=false;}
-  screen.innerHTML='<h2>Mi vocabulario</h2><p id="pv-status" role="status"></p><p id="pv-count"></p><details id="pv-settings"><summary>Configurar clave de Google Picker</summary><form id="pv-key-form"><label for="pv-key">Clave de navegador restringida</label> <input id="pv-key" type="password" autocomplete="off" spellcheck="false" required> <button type="submit">Guardar clave</button></form></details><button id="pv-sync" disabled></button><button id="pv-change" hidden disabled>Elegir otra planilla</button><article id="pv-card"></article>';
+  screen.innerHTML='<h2>Mi vocabulario</h2><p id="pv-status" role="status"></p><p id="pv-count"></p><details id="pv-settings"><summary>Configurar clave de Google Picker</summary><form id="pv-key-form"><label for="pv-key">Clave de navegador restringida</label> <input id="pv-key" type="password" autocomplete="off" spellcheck="false" required> <button type="submit">Guardar clave</button></form></details><button id="pv-sync" disabled></button><button id="pv-change" hidden disabled>Elegir otra planilla</button><section id="pv-practice" class="panel"></section>';
   const find=id=>screen.querySelector('#'+id);
   const status=find('pv-status'), syncButton=find('pv-sync'), change=find('pv-change');
   status.textContent=message||(!enabled?'Guardá la clave de navegador para conectar Google Sheets.':'Cargando conexión con Google…');
@@ -166,36 +169,102 @@
   change.hidden=!saved.file;
   if(enabled)prepare().then(()=>{
    if(!message)status.textContent='';
-   syncButton.disabled=false;change.disabled=false;
+   const practicing=practice&&!practice.finished;
+   syncButton.disabled=!!practicing;change.disabled=!!practicing;
   }).catch(()=>{status.textContent='No se pudo cargar Google. Volvé a abrir esta sección para reintentar.'});
   syncButton.onclick=()=>sync(connection,syncButton,status,false);
   change.onclick=()=>sync(connection,change,status,true);
-  if(!current)return;
-  const card=find('pv-card');
-  const heading=document.createElement('h3');
-  heading.lang='en';heading.textContent=current.term;card.append(heading);
+  const panel=find('pv-practice');
+  function element(tag,value,lang){
+   const el=document.createElement(tag);
+   el.textContent=value;
+   if(lang)el.lang=lang;
+   panel.append(el);
+   return el;
+  }
+  function action(label,handler,primary=false){
+   const button=element('button',label);
+   button.type='button';
+   if(primary)button.className='primary';
+   button.onclick=handler;
+   return button;
+  }
+  function start(mode){
+   if(busy)return;
+   const cards=sessionCards(saved.cards,Date.now());
+   if(!cards.length)return;
+   practice={cards,mode,results:[],finished:false};
+   revealed=false;
+   draw();
+   root.querySelector('#pv-prompt')?.focus();
+  }
+  if(!practice){
+   if(!due.length){
+    element('p',saved.cards.some(card=>!card.inactive)
+     ? 'Terminaste los repasos disponibles por ahora.'
+     : 'Conectá tu planilla para empezar a practicar.');
+    return;
+   }
+   const size=Math.min(10,due.length);
+   element('p','Primero las expresiones con repaso pendiente, después las nuevas.');
+   action(size===1?'Practicar 1 expresión':'Practicar '+size+' expresiones',()=>start('es-en'),true);
+   action('Inglés a español',()=>start('en-es'));
+   return;
+  }
+  if(practice.finished){
+   const recalled=practice.results.filter(result=>result.recalled).length;
+   element('h3','Resultado de la sesión');
+   element('p','Recordaste '+recalled+' de '+practice.results.length+' expresiones.');
+   const difficult=practice.results.filter(result=>!result.recalled);
+   if(difficult.length){
+    element('p','Para volver a repasar');
+    const list=element('ul','');
+    for(const {term} of difficult){
+     const item=document.createElement('li');item.lang='en';item.textContent=term;list.append(item);
+    }
+   }
+   if(pending)element('p','Usá Actualizar desde Google Sheets para enviar los repasos guardados.');
+   action('Volver a mis tarjetas',()=>{practice=null;draw()});
+   return;
+  }
+  const current=practice.cards[practice.results.length];
+  const reverse=practice.mode==='es-en';
+  element('p',(reverse?'Español a inglés':'Inglés a español')+' · '+(practice.results.length+1)+' de '+practice.cards.length);
+  const prompt=element('h3',reverse?current.translation:current.term,reverse?'es':'en');
+  prompt.id='pv-prompt';
+  prompt.tabIndex=-1;
   if(!revealed){
-   const reveal=document.createElement('button');
-   reveal.textContent='Ver significado';reveal.onclick=()=>{revealed=true;draw(message)};
-   card.append(reveal);return;
+   if(reverse)element('p','Intentá decir la expresión en inglés antes de revelar la respuesta.');
+   action(reverse?'Ver expresión en inglés':'Ver significado',()=>{
+    revealed=true;draw(message);root.querySelector('#pv-answer')?.focus();
+   },true);
+  }else{
+   const answer=element('p',reverse?current.term:current.translation,reverse?'en':'es');
+   answer.id='pv-answer';answer.tabIndex=-1;
+   if(current.example)element('p',current.example,'en');
+   for(const [label,delay,recalled] of [['Me costó',3600000,false],['La recordé',86400000*3,true]]){
+    action(label,()=>{
+     if(busy)return;
+     try{
+      const due=Date.now()+delay;
+      write({...saved,cards:saved.cards.map(item=>item.id===current.id?{
+       ...item,due,pending:{before:item.pending?.before??item.review,
+        after:[recalled?'✅ La sé':'🔁 Repasar',sheetDate(due)]}
+      }:item)});
+      practice.results.push({term:current.term,recalled});
+      practice.finished=practice.results.length>=practice.cards.length;
+      revealed=false;
+      draw(practice.finished?'Sesión guardada en Klevy.':'');
+      root.querySelector('#pv-prompt')?.focus();
+     }catch{status.textContent='No se pudo guardar el repaso en este navegador.'}
+    });
+   }
   }
-  for(const [value,lang] of [[current.translation,'es'],[current.example,'en']]){
-   if(value){const p=document.createElement('p');p.lang=lang;p.textContent=value;card.append(p)}
-  }
-  for(const [label,delay] of [['Me costó',3600000],['La recordé',86400000*3]]){
-   const rate=document.createElement('button');rate.textContent=label;card.append(rate);
-   rate.onclick=()=>{
-    if(busy)return;
-    try{
-     const due=Date.now()+delay;
-     write({...saved,cards:saved.cards.map(item=>item.id===current.id?{
-      ...item,due,pending:{before:item.pending?.before??item.review,
-       after:[label==='Me costó'?'🔁 Repasar':'✅ La sé',sheetDate(due)]}
-     }:item)});
-     current=null;draw('Repaso guardado. Tocá Actualizar desde Google Sheets para enviarlo.');
-    }catch{status.textContent='No se pudo guardar el repaso en este navegador.'}
-   };
-  }
+  action('Terminar sesión',()=>{
+   if(!practice.results.length)practice=null;
+   else practice.finished=true;
+   revealed=false;draw();
+  });
  }
- window.klevyVocabulary={open(){current=null;draw()}};
+ window.klevyVocabulary={open(){practice=null;revealed=false;draw()}};
 })();
