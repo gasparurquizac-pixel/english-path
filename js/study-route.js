@@ -220,6 +220,20 @@ const checkPassed=state.study.checks[unitKey(level,unit.id)]===unit.check[2];
 const mastered=complete&&checkPassed&&right.length*5>=seen.length*4;
 return {available:rows.length,seen:seen.length,right:right.length,wrong:seen.length-right.length,read,complete,checkPassed,mastered};
 };
+function priorityReviewBlock(rows,blocks){
+ const errors=new Map();
+ for(const {type,q,record} of rows){
+  if(record?.correct!==false)continue;
+  const key=JSON.stringify([type,q[5]?.topic]);
+  errors.set(key,(errors.get(key)||0)+1);
+ }
+ let best=null, highest=0;
+ for(const block of blocks){
+  const count=errors.get(JSON.stringify([block.type,block.topic]))||0;
+  if(count>highest){best=block;highest=count}
+ }
+ return best;
+}
 function unitFeedback(stats){
  const accuracy=stats.seen ? Math.floor(stats.right*100/stats.seen) : null;
  const score=accuracy===null
@@ -270,7 +284,8 @@ const key=unitKey(state.level,id),s=statsFor(state.level,unit),index=list.indexO
 const selected=state.study.checks[key];
 const answered=Number.isInteger(selected)&&selected>=0&&selected<check[1].length;
 const blocks=Object.entries(unit.practice).flatMap(([type,topics])=>topics.map(t=>({type,topic:t,count:data[state.level][type].filter(q=>q[5]?.topic===t).length}))).filter(x=>x.count);
-app.innerHTML=`<section class="panel study-top"><button id="study-back">← Mi ruta</button><p class="study-kicker">${state.level} · UNIDAD ${String(index+1).padStart(2,'0')} DE ${list.length}</p><h2>${esc(unit.title)}</h2><p><b>Al terminar:</b> ${esc(unit.goal)}</p>${Object.values(state.practiceArchive).some(r=>r.unit===key)?'<p class="study-note study-revision" role="status">Esta unidad tiene preguntas revisadas. Tus registros anteriores se conservan en el historial; las nuevas versiones se practican por separado.</p>':''}<p class="study-note">Ritmo sugerido: leé la explicación y después hacé una sesión breve. Podés volver a esta página cuando lo necesites.</p><div class="study-sections">${unit.context?`<h3>${esc(unit.context.title)}</h3><div class="reading study-situation"><p lang="en">${esc(unit.context.text)}</p></div><p class="study-note">${esc(unit.context.notice)}</p>`:""}${unit.blocks.map(([heading,text])=>`<h3>${esc(heading)}</h3><p>${esc(text)}</p>`).join('')}</div><h3>Ejemplos en contexto</h3><div class="study-examples">${unit.examples.map(([en,es])=>`<div class="study-example"><p lang="en"><b>${esc(en)}</b></p><p>${esc(es)}</p></div>`).join('')}</div><h3>Errores y confusiones frecuentes</h3>${unit.mistakes.map(([before,after,why])=>`<div class="study-mistake"><p><b>Revisá:</b> ${esc(before)}</p><p><b>Mejor:</b> ${esc(after)}</p><p class="study-note">${esc(why)}</p></div>`).join('')}<h3>Comprobación rápida</h3><p class="study-note">Esta pregunta es parte de la explicación; no modifica las estadísticas de los 2.000 ejercicios.</p><p><b>${esc(check[0])}</b></p><div class="study-check">${check[1].map((a,i)=>`<button data-check="${i}" ${answered?'disabled':''} class="${answered&&i===check[2]?'correct':answered&&i===selected?'wrong':''}">${String.fromCharCode(65+i)}. ${esc(a)}</button>`).join('')}</div><div id="study-check-result" aria-live="polite">${answered?checkFeedback(unit,selected):''}</div><div class="study-actions"><button id="study-read" class="${s.read?'study-read':'primary'}">${s.read?'✓ Explicación marcada como leída':'Ya leí la explicación'}</button><button id="study-retry-check">Reintentar comprobación</button></div><p id="study-read-status" class="study-note" aria-live="polite">${s.read?'Podés pasar a los ejercicios o volver a leer.':'Marcala como leída cuando hayas terminado de revisarla.'}</p><h3>Ahora, llevá la idea a la práctica</h3><p id="study-unit-feedback" role="status">${esc(unitFeedback(s))}</p><div class="study-practice">${blocks.map((b,i)=>`<button data-practice="${i}"><b>${esc(b.type)}</b><br>${esc(b.topic)}<small>${b.count} ejercicios disponibles</small></button>`).join('')}</div><p class="study-note">Para recorrer la unidad, leé la explicación y respondé cinco ejercicios distintos. Para demostrar dominio, acertá la comprobación rápida y mantené un mínimo del 80 % de aciertos entre los ejercicios practicados de esta unidad.</p><div class="study-actions"><button id="study-route-bottom">Ver toda la ruta</button>${index<list.length-1?'<button id="study-next">Ver la siguiente explicación →</button>':''}</div></section>`;
+const reviewBlock=priorityReviewBlock(recordsFor(state.level,unit),blocks);
+app.innerHTML=`<section class="panel study-top"><button id="study-back">← Mi ruta</button><p class="study-kicker">${state.level} · UNIDAD ${String(index+1).padStart(2,'0')} DE ${list.length}</p><h2>${esc(unit.title)}</h2><p><b>Al terminar:</b> ${esc(unit.goal)}</p>${Object.values(state.practiceArchive).some(r=>r.unit===key)?'<p class="study-note study-revision" role="status">Esta unidad tiene preguntas revisadas. Tus registros anteriores se conservan en el historial; las nuevas versiones se practican por separado.</p>':''}<p class="study-note">Ritmo sugerido: leé la explicación y después hacé una sesión breve. Podés volver a esta página cuando lo necesites.</p><div class="study-sections">${unit.context?`<h3>${esc(unit.context.title)}</h3><div class="reading study-situation"><p lang="en">${esc(unit.context.text)}</p></div><p class="study-note">${esc(unit.context.notice)}</p>`:""}${unit.blocks.map(([heading,text])=>`<h3>${esc(heading)}</h3><p>${esc(text)}</p>`).join('')}</div><h3>Ejemplos en contexto</h3><div class="study-examples">${unit.examples.map(([en,es])=>`<div class="study-example"><p lang="en"><b>${esc(en)}</b></p><p>${esc(es)}</p></div>`).join('')}</div><h3>Errores y confusiones frecuentes</h3>${unit.mistakes.map(([before,after,why])=>`<div class="study-mistake"><p><b>Revisá:</b> ${esc(before)}</p><p><b>Mejor:</b> ${esc(after)}</p><p class="study-note">${esc(why)}</p></div>`).join('')}<h3>Comprobación rápida</h3><p class="study-note">Esta pregunta es parte de la explicación; no modifica las estadísticas de los 2.000 ejercicios.</p><p><b>${esc(check[0])}</b></p><div class="study-check">${check[1].map((a,i)=>`<button data-check="${i}" ${answered?'disabled':''} class="${answered&&i===check[2]?'correct':answered&&i===selected?'wrong':''}">${String.fromCharCode(65+i)}. ${esc(a)}</button>`).join('')}</div><div id="study-check-result" aria-live="polite">${answered?checkFeedback(unit,selected):''}</div><div class="study-actions"><button id="study-read" class="${s.read?'study-read':'primary'}">${s.read?'✓ Explicación marcada como leída':'Ya leí la explicación'}</button><button id="study-retry-check">Reintentar comprobación</button></div><p id="study-read-status" class="study-note" aria-live="polite">${s.read?'Podés pasar a los ejercicios o volver a leer.':'Marcala como leída cuando hayas terminado de revisarla.'}</p><h3>Ahora, llevá la idea a la práctica</h3><p id="study-unit-feedback" role="status">${esc(unitFeedback(s))}</p>${reviewBlock?`<button id="study-review-errors" type="button">Repasar errores de ${esc(reviewBlock.topic)}</button>`:""}<div class="study-practice">${blocks.map((b,i)=>`<button data-practice="${i}"><b>${esc(b.type)}</b><br>${esc(b.topic)}<small>${b.count} ejercicios disponibles</small></button>`).join('')}</div><p class="study-note">Para recorrer la unidad, leé la explicación y respondé cinco ejercicios distintos. Para demostrar dominio, acertá la comprobación rápida y mantené un mínimo del 80 % de aciertos entre los ejercicios practicados de esta unidad.</p><div class="study-actions"><button id="study-route-bottom">Ver toda la ruta</button>${index<list.length-1?'<button id="study-next">Ver la siguiente explicación →</button>':''}</div></section>`;
 document.querySelector('#study-back').onclick=route;
 document.querySelector('#study-route-bottom').onclick=route;
 if(index<list.length-1)document.querySelector('#study-next').onclick=()=>openUnit(list[index+1].id);
@@ -288,9 +303,13 @@ const b=document.querySelector('#study-read');b.textContent='✓ Explicación ma
 updateUnitFeedback();
 document.querySelector('#study-read-status').textContent=stored?'Guardado. Elegí un bloque de práctica para continuar.':'La marca queda durante esta sesión. No se pudo guardar en este navegador.';
 };
-app.querySelectorAll('[data-practice]').forEach(b=>b.onclick=()=>{
-const block=blocks[Number(b.dataset.practice)];view='free';navState('home');window.englishPathApp.choose(block.type,block.topic,'mixed');
-});
+function openPractice(block,mode){
+ view='free';
+ navState('home');
+ window.englishPathApp.choose(block.type,block.topic,mode);
+}
+if(reviewBlock)app.querySelector('#study-review-errors').onclick=()=>openPractice(reviewBlock,'errors');
+app.querySelectorAll('[data-practice]').forEach(b=>b.onclick=()=>openPractice(blocks[Number(b.dataset.practice)],'mixed'));
 window.klevyProductive?.appendUnitPractice(state.level,unit.id);
 scrollTop();
 }
