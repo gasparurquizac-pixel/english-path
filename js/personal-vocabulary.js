@@ -53,8 +53,16 @@
   const date=new Date(time);
   return Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/86400000+25569;
  }
- function sessionCards(cards,now){
-  return cards.filter(card=>!card.inactive&&card.due<=now)
+ function gapExample(card){
+  const term=clean(card.term),example=clean(card.example);
+  if(!term||!example)return null;
+  const literal=term.split(/\s+/).map(word=>word.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('\\s+');
+  const pattern=new RegExp('(?<![\\p{L}\\p{N}])'+literal+'(?![\\p{L}\\p{N}])','giu');
+  const masked=example.replace(pattern,'___');
+  return masked!==example&&/[\p{L}\p{N}]/u.test(masked)?masked:null;
+ }
+ function sessionCards(cards,now,mode){
+  return cards.filter(card=>!card.inactive&&card.due<=now&&(mode!=='gap'||gapExample(card)))
    .sort((a,b)=>Number(!a.due)-Number(!b.due)||a.due-b.due)
    .slice(0,10);
  }
@@ -191,7 +199,7 @@
   }
   function start(mode){
    if(busy)return;
-   const cards=sessionCards(saved.cards,Date.now());
+   const cards=sessionCards(saved.cards,Date.now(),mode);
    if(!cards.length)return;
    practice={cards,mode,results:[],finished:false};
    revealed=false;
@@ -209,6 +217,8 @@
    element('p','Primero las expresiones con repaso pendiente, después las nuevas.');
    action(size===1?'Practicar 1 expresión':'Practicar '+size+' expresiones',()=>start('es-en'),true);
    action('Inglés a español',()=>start('en-es'));
+   if(due.some(card=>gapExample(card)))action('Completar mis frases',()=>start('gap'));
+   else element('p','Para completar una frase, agregá a tu planilla un ejemplo que incluya la expresión.');
    return;
   }
   if(practice.finished){
@@ -228,18 +238,19 @@
    return;
   }
   const current=practice.cards[practice.results.length];
-  const reverse=practice.mode==='es-en';
-  element('p',(reverse?'Español a inglés':'Inglés a español')+' · '+(practice.results.length+1)+' de '+practice.cards.length);
-  const prompt=element('h3',reverse?current.translation:current.term,reverse?'es':'en');
+  const reverse=practice.mode==='es-en',gap=practice.mode==='gap';
+  element('p',(gap?'Completar mis frases':reverse?'Español a inglés':'Inglés a español')+' · '+(practice.results.length+1)+' de '+practice.cards.length);
+  const prompt=element('h3',gap?gapExample(current):reverse?current.translation:current.term,reverse?'es':'en');
   prompt.id='pv-prompt';
   prompt.tabIndex=-1;
   if(!revealed){
    if(reverse)element('p','Intentá decir la expresión en inglés antes de revelar la respuesta.');
-   action(reverse?'Ver expresión en inglés':'Ver significado',()=>{
+   if(gap)element('p','Completá el espacio en inglés antes de ver la respuesta.');
+   action(gap?'Ver respuesta':reverse?'Ver expresión en inglés':'Ver significado',()=>{
     revealed=true;draw(message);root.querySelector('#pv-answer')?.focus();
    },true);
   }else{
-   const answer=element('p',reverse?current.term:current.translation,reverse?'en':'es');
+   const answer=element('p',gap||reverse?current.term:current.translation,gap||reverse?'en':'es');
    answer.id='pv-answer';answer.tabIndex=-1;
    if(current.example)element('p',current.example,'en');
    for(const [label,delay,recalled] of [['Me costó',3600000,false],['La recordé',86400000*3,true]]){
