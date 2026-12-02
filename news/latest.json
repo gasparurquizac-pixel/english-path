@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "selectionDay": "2026-11-10",
-  "checkedAt": "2026-11-10T15:33:10.915Z",
+  "selectionDay": "2026-12-02",
+  "checkedAt": "2026-12-02T13:34:56.077Z",
   "article": {
-    "id": "https://www.nasa.gov/image-article/chapea-crew-leaves-a-mark/",
-    "title": "CHAPEA Crew Leaves a Mark",
-    "url": "https://www.nasa.gov/image-article/chapea-crew-leaves-a-mark/",
+    "id": "https://science.nasa.gov/science-research/biological-foundation-model-open-source/",
+    "title": "NASA Launches Foundation Model to Support Medical Research",
+    "url": "https://science.nasa.gov/science-research/biological-foundation-model-open-source/",
     "publisher": "NASA",
-    "publishedAt": "2026-11-10T14:57:55.000Z",
-    "excerpt": "The Crew Health and Performance Exploration Analog (CHAPEA) Mission 2 crew arranged photos around a boot print in the simulated Martian sand outside their habitat on Aug. 31, 2026. The crew recently exited their habitat on Saturday, Oct. 31, after 378 days of isolation in a facility at the agency’s Johnson Space Center in Houston.",
+    "publishedAt": "2026-12-01T20:00:48.000Z",
+    "excerpt": "Scientists at NASA have created BridgeRNA, an open-source machine learning model trained on biological data, opening the door for studies that could improve health outcomes in space and on Earth.",
     "textKind": "publisher-excerpt",
     "feed": "https://www.nasa.gov/feed/"
   }
