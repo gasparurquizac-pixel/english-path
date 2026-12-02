@@ -1,0 +1,38 @@
+name: Klevy browser regression
+
+on:
+  push:
+    branches: [stabilization-phase-1]
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      KLEVY_TEST_URL: http://127.0.0.1:8000/ingles.html
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/static-check.cjs
+      - run: npm install --no-save --package-lock=false playwright@1.58.2
+      - run: npx playwright install --with-deps chromium
+      - name: Run existing browser suites
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8000 --bind 127.0.0.1 > "$RUNNER_TEMP/klevy-http.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" || true' EXIT
+          curl --fail --silent --retry 10 --retry-connrefused "$KLEVY_TEST_URL" -o /dev/null
+          failed=0
+          for suite in tests/*.cjs; do
+            if [[ "$suite" == tests/static-check.cjs ]]; then continue; fi
+            echo "::group::$suite"
+            node "$suite" || failed=1
+            echo "::endgroup::"
+          done
+          exit "$failed"
