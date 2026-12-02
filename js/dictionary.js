@@ -283,16 +283,88 @@ const verbExamples=new Map(Object.entries({
   "Ya leí el documento."
  ]
 }));
+const connectorExamples=new Map(Object.entries({
+ "though": [
+  [
+   "Aunque",
+   "Though I was tired, I finished the report.",
+   "Aunque estaba cansado, terminé el informe."
+  ],
+  [
+   "Al final de la oración",
+   "It was a long meeting. It was useful, though.",
+   "Fue una reunión larga. Eso sí, fue útil."
+  ]
+ ],
+ "although": [
+  [
+   "Aunque",
+   "Although we were busy, we replied the same day.",
+   "Aunque estábamos ocupados, respondimos ese mismo día."
+  ]
+ ],
+ "even though": [
+  [
+   "Aunque",
+   "Even though it was late, she called me back.",
+   "Aunque era tarde, me devolvió la llamada."
+  ]
+ ],
+ "however": [
+  [
+   "Sin embargo",
+   "I sent the form. However, I haven’t received a reply yet.",
+   "Envié el formulario. Sin embargo, todavía no recibí respuesta."
+  ]
+ ],
+ "therefore": [
+  [
+   "Por lo tanto",
+   "The office is closed today. Therefore, we’ll send the documents tomorrow.",
+   "La oficina está cerrada hoy. Por lo tanto, enviaremos los documentos mañana."
+  ]
+ ],
+ "whereas": [
+  [
+   "Mientras que",
+   "I work in the office, whereas my colleague works from home.",
+   "Yo trabajo en la oficina, mientras que mi compañero trabaja desde casa."
+  ]
+ ],
+ "despite": [
+  [
+   "A pesar de",
+   "Despite the delay, we finished on time.",
+   "A pesar de la demora, terminamos a tiempo."
+  ]
+ ],
+ "in spite of": [
+  [
+   "A pesar de",
+   "In spite of the rain, the event went ahead.",
+   "A pesar de la lluvia, el evento se realizó."
+  ]
+ ],
+ "unless": [
+  [
+   "A menos que",
+   "I’ll send the report today unless you need to make changes.",
+   "Enviaré el informe hoy, a menos que necesites hacer cambios."
+  ]
+ ]
+}));
 function showResult(surface,contextual=true){
 const term=lex.normalize(String(surface).slice(0,80));const box=document.querySelector('#kv-result');if(!term){box.innerHTML='<p class="kv-small">Escribí una palabra o expresión en inglés.</p>';return}
 const personal=window.klevyVocabulary?.lookup(surface);
 const verbs=lex.verbForms(term);
 const example=verbs.length?verbExamples.get(term):null;
+const usageExamples=connectorExamples.get(term)||[];
+const usageHTML=usageExamples.map(([label,en,es])=>`<p><b>${esc(label)}</b><br><span lang="en">${esc(en)}</span><br><span lang="es" class="kv-small">${esc(es)}</span></p>`).join('');
 const exampleHTML=example?`<p><b>Ejemplo</b><br><span lang="en">${esc(example[0])}</span><br><span lang="es" class="kv-small">${esc(example[1])}</span></p>`:'';
-const found=personal||lex.lookup(term)||(verbs.length?{meanings:[...new Set(verbs.map(verb=>verb.meaning))]}:null);
+const found=personal||lex.lookup(term)||(usageExamples.length?{meanings:[usageExamples[0][0].toLowerCase()]}:null)||(verbs.length?{meanings:[...new Set(verbs.map(verb=>verb.meaning))]}:null);
 const forms=verbs.map(verb=>`<p class="kv-small"><strong lang="en">${esc(verb.base)}</strong> · ${esc(verb.meaning)}<br>Infinitivo: <span lang="en">${esc(verb.base)}</span><br>Pasado simple: <span lang="en">${esc(verb.past)}</span><br>Participio: <span lang="en">${esc(verb.participle)}</span>${verb.base==='read'?'<br>Pronunciación: /riːd/ en presente y /red/ en pasado y participio.':''}</p>`).join('');
 const url='https://translate.google.com/?sl=en&tl=es&text='+encodeURIComponent(term)+'&op=translate';
-box.innerHTML=`<div class="kv-meaning"><strong lang="en">${esc(surface.slice(0,80))}</strong>${found?`${found.related?`<p class="kv-small">Forma relacionada con <b lang="en">${esc(found.base)}</b>.</p>`:''}${found.phrase?'<p class="kv-small">Expresión completa</p>':''}${personal?'<p class="kv-small">De tu planilla de vocabulario</p>':''}<ul>${found.meanings.slice(0,3).map(m=>`<li>${esc(m)}</li>`).join('')}</ul>${personal?.example?`<p lang="en">${esc(personal.example)}</p>`:''}`:'<p>Esta palabra todavía no tiene una entrada en el diccionario incluido. También podría ser un nombre propio.</p>'}${forms}${exampleHTML}</div><div class="kv-actions">${'speechSynthesis'in window?'<button type="button" id="kv-pronounce">♫ Escuchar</button>':''}${!found?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Consultar traducción externa ↗</a>`:''}</div><p id="kv-pron-status" class="kv-small" aria-live="polite"></p>${!found?'<p class="kv-small">La consulta externa abre otra pestaña y envía solo el término que elegiste. No es una consulta automática.</p>':''}`;
+box.innerHTML=`<div class="kv-meaning"><strong lang="en">${esc(surface.slice(0,80))}</strong>${found?`${found.related?`<p class="kv-small">Forma relacionada con <b lang="en">${esc(found.base)}</b>.</p>`:''}${found.phrase?'<p class="kv-small">Expresión completa</p>':''}${personal?'<p class="kv-small">De tu planilla de vocabulario</p>':''}<ul>${found.meanings.slice(0,3).map(m=>`<li>${esc(m)}</li>`).join('')}</ul>${personal?.example?`<p lang="en">${esc(personal.example)}</p>`:''}`:'<p>Esta palabra todavía no tiene una entrada en el diccionario incluido. También podría ser un nombre propio.</p>'}${forms}${exampleHTML}${usageHTML}</div><div class="kv-actions">${'speechSynthesis'in window?'<button type="button" id="kv-pronounce">♫ Escuchar</button>':''}${!found?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Consultar traducción externa ↗</a>`:''}</div><p id="kv-pron-status" class="kv-small" aria-live="polite"></p>${!found?'<p class="kv-small">La consulta externa abre otra pestaña y envía solo el término que elegiste. No es una consulta automática.</p>':''}`;
 if(document.querySelector('#kv-pronounce'))document.querySelector('#kv-pronounce').onclick=()=>say(term);
 if(window.klevyContext){
 const contextEl=contextual&&anchor?.closest('[data-context-sentence]')||(contextual&&anchor?.closest('[lang="en"],.ep-q'));
