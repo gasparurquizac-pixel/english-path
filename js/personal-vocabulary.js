@@ -11,6 +11,18 @@
  let screen, practice=null, revealed=false, busy=false, sdk;
  const clean = value => String(value ?? '').trim();
  const identity = value => clean(value).normalize('NFKC').toLowerCase().replace(/\s+/g, ' ');
+ function sheetDue(value){
+  if(typeof value==='number'&&Number.isFinite(value)&&value>=25569&&value<100000){
+   const utc=new Date((Math.floor(value)-25569)*86400000);
+   return new Date(utc.getUTCFullYear(),utc.getUTCMonth(),utc.getUTCDate()).getTime();
+  }
+  const match=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(clean(value));
+  if(!match)return 0;
+  const [,day,month,year]=match.map(Number);
+  const date=new Date(year,month-1,day);
+  return year>=1970&&date.getFullYear()===year&&date.getMonth()===month-1&&date.getDate()===day
+   ? date.getTime():0;
+ }
  function rowsToCards(values, oldCards = []){
   const fields = values[0]?.map(identity) || [];
   const word = fields.indexOf('palabra / frase');
@@ -28,8 +40,12 @@
    if(!term || !translation) continue;
    const id=JSON.stringify([identity(term),identity(translation)]);
    if(cards.has(id)){cards.get(id).row=null;continue;}
+   const old=previous.get(id);
+   const sheetValue=row[nextReview]??'';
+   const due=old?.pending||old?.review?.[1]===sheetValue
+    ? old?.due||sheetDue(sheetValue):sheetDue(sheetValue);
    cards.set(id,{id,term,translation,example:clean(row[example])||clean(row[source]),
-    due:previous.get(id)?.due||0,row:index+2,review:[row[review]??'',row[nextReview]??''],
+    due,row:index+2,review:[row[review]??'',sheetValue],
     pending:previous.get(id)?.pending});
   }
   for(const card of previous.values()){
