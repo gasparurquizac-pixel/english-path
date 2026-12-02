@@ -17,16 +17,40 @@
   const example = fields.indexOf('mi ejemplo');
   const source = fields.indexOf('frase donde apareció');
   if(word<0 || meaning<0) throw Error('La pestaña Vocabulario no tiene las columnas esperadas.');
+  const review = fields.indexOf('revisión');
+  const nextReview = fields.indexOf('próxima revisión');
+  if(review!==7 || nextReview!==8) throw Error('Se esperaban Revisión y Próxima revisión en las columnas H e I.');
   const previous = new Map(oldCards.map(card => [card.id, card]));
   const cards = new Map();
-  for(const row of values.slice(1)){
+  for(const [index,row] of values.slice(1).entries()){
    const term=clean(row[word]), translation=clean(row[meaning]);
    if(!term || !translation) continue;
    const id=JSON.stringify([identity(term),identity(translation)]);
-   if(cards.has(id)) continue;
-   cards.set(id,{id,term,translation,example:clean(row[example])||clean(row[source]),due:previous.get(id)?.due||0});
+   if(cards.has(id)){cards.get(id).row=null;continue;}
+   cards.set(id,{id,term,translation,example:clean(row[example])||clean(row[source]),
+    due:previous.get(id)?.due||0,row:index+2,review:[row[review]??'',row[nextReview]??''],
+    pending:previous.get(id)?.pending});
+  }
+  for(const card of previous.values()){
+   if(card.pending&&!cards.has(card.id))cards.set(card.id,{...card,row:null,inactive:true});
   }
   return [...cards.values()];
+ }
+ function reviewUpdates(cards, formulas){
+  const updates=[];
+  for(const card of cards){
+   if(!card.pending || !card.row)continue;
+   const {before,after}=card.pending;
+   if(card.review.every((value,i)=>value===after[i])){delete card.pending;continue;}
+   if(!before || !card.review.every((value,i)=>value===before[i]))continue;
+   if(formulas[card.row-1]?.some(value=>typeof value==='string'&&value.startsWith('=')))continue;
+   updates.push({card,range:'Vocabulario!H'+card.row+':I'+card.row,values:[after]});
+  }
+  return updates;
+ }
+ function sheetDate(time){
+  const date=new Date(time);
+  return Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/86400000+25569;
  }
  function write(next){
   localStorage.setItem(key,JSON.stringify(next));
@@ -77,18 +101,35 @@
   busy=true;
   button.disabled=true;
   try{
+   if(choose&&saved.cards.some(card=>card.pending))throw Error('Actualizá primero la planilla actual para enviar los repasos pendientes.');
    const token=await accessToken(config);
    const file=choose||!saved.file?await pick(config,token):saved.file;
    if(!file)return;
-   const range=encodeURIComponent('Vocabulario!A1:J');
-   const url='https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(file)+'/values/'+range;
-   const response=await fetch(url,{headers:{Authorization:'Bearer '+token}});
-   if(!response.ok)throw Error('No se pudo leer la pestaña Vocabulario. Revisá el acceso o elegí la planilla de nuevo.');
-   const data=await response.json();
-   const cards=rowsToCards(data.values||[],file===saved.file?saved.cards:[]);
+   const endpoint='https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(file)+'/values';
+   const headers={Authorization:'Bearer '+token};
+   async function read(range,option){
+    const response=await fetch(endpoint+'/'+encodeURIComponent(range)+'?valueRenderOption='+option,{headers});
+    if(!response.ok)throw Error('No se pudo leer Vocabulario. Revisá el acceso o elegí la planilla de nuevo.');
+    return (await response.json()).values||[];
+   }
+   const formulas=await read('Vocabulario!H1:I','FORMULA');
+   const values=await read('Vocabulario!A1:J','UNFORMATTED_VALUE');
+   const cards=rowsToCards(values,file===saved.file?saved.cards:[]);
+   const updates=reviewUpdates(cards,formulas);
+   if(updates.length){
+    const response=await fetch(endpoint+':batchUpdate',{
+     method:'POST',headers:{...headers,'Content-Type':'application/json'},
+     body:JSON.stringify({valueInputOption:'RAW',data:updates.map(({range,values})=>({range,values}))})
+    });
+    if(!response.ok)throw Error('Google no pudo guardar los repasos. Siguen pendientes en Klevy.');
+    for(const {card} of updates){card.review=card.pending.after;delete card.pending;}
+   }
    write({file,cards});
    current=null;
-   if(screen?.isConnected)draw('Vocabulario actualizado.');
+   const pending=cards.filter(card=>card.pending).length;
+   if(screen?.isConnected)draw(pending
+    ? 'Vocabulario actualizado. Quedaron '+pending+' repasos pendientes por cambios, duplicados o fórmulas en la planilla.'
+    : 'Vocabulario y repasos actualizados.');
   }catch(error){status.textContent=error.message||'No se pudo actualizar el vocabulario.'}
   finally{busy=false;button.disabled=false;}
  }
@@ -97,13 +138,14 @@
   if(!screen)return;
   const config=window.klevyVocabularyGoogle;
   const enabled=!!(config?.clientId&&config?.apiKey&&config?.projectNumber);
-  const due=saved.cards.filter(card=>card.due<=Date.now());
+  const due=saved.cards.filter(card=>!card.inactive&&card.due<=Date.now());
+  const pending=saved.cards.filter(card=>card.pending).length;
   if(!current) {current=due[0];revealed=false;}
   screen.innerHTML='<h2>Mi vocabulario</h2><p id="pv-status" role="status"></p><p id="pv-count"></p><button id="pv-sync" disabled></button><button id="pv-change" hidden disabled>Elegir otra planilla</button><article id="pv-card"></article>';
   const find=id=>screen.querySelector('#'+id);
   const status=find('pv-status'), syncButton=find('pv-sync'), change=find('pv-change');
   status.textContent=message||(!enabled?'La conexión con Google todavía necesita configuración.':'Cargando conexión con Google…');
-  find('pv-count').textContent=saved.cards.length+' expresiones guardadas · '+due.length+' para practicar';
+  find('pv-count').textContent=saved.cards.filter(card=>!card.inactive).length+' expresiones guardadas · '+due.length+' para practicar · '+pending+' repasos sin enviar';
   syncButton.textContent=saved.file?'Actualizar desde Google Sheets':'Elegir planilla de Google Sheets';
   change.hidden=!saved.file;
   if(enabled)prepare().then(()=>{
@@ -127,9 +169,14 @@
   for(const [label,delay] of [['Me costó',3600000],['La recordé',86400000*3]]){
    const rate=document.createElement('button');rate.textContent=label;card.append(rate);
    rate.onclick=()=>{
+    if(busy)return;
     try{
-     write({...saved,cards:saved.cards.map(item=>item.id===current.id?{...item,due:Date.now()+delay}:item)});
-     current=null;draw(message);
+     const due=Date.now()+delay;
+     write({...saved,cards:saved.cards.map(item=>item.id===current.id?{
+      ...item,due,pending:{before:item.pending?.before??item.review,
+       after:[label==='Me costó'?'🔁 Repasar':'✅ La sé',sheetDate(due)]}
+     }:item)});
+     current=null;draw('Repaso guardado. Tocá Actualizar desde Google Sheets para enviarlo.');
     }catch{status.textContent='No se pudo guardar el repaso en este navegador.'}
    };
   }
