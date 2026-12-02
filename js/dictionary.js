@@ -189,14 +189,110 @@ if(!('speechSynthesis'in window))return;
 if(document.querySelector('#prod-stop-record')?.disabled===false){document.querySelector('#kv-pron-status').textContent='Terminá la grabación antes de reproducir la palabra.';return}
 stopVoice();const u=new SpeechSynthesisUtterance(term);u.lang='en-GB';u.rate=.8;const voices=window.speechSynthesis.getVoices();const voice=voices.find(v=>v.voiceURI===state.preferences.practiceVoice)||voices.find(v=>/^en-GB/i.test(v.lang))||voices.find(v=>/^en/i.test(v.lang));if(voice){u.voice=voice;u.lang=voice.lang}u.onerror=()=>{const el=document.querySelector('#kv-pron-status');if(el)el.textContent='La voz no está disponible. Podés consultar el significado igualmente.'};window.speechSynthesis.speak(u);
 }
+const verbExamples=new Map(Object.entries({
+ "write": [
+  "I write a short report every Friday.",
+  "Escribo un informe breve todos los viernes."
+ ],
+ "wrote": [
+  "I wrote the report yesterday.",
+  "Escribí el informe ayer."
+ ],
+ "written": [
+  "I’ve already written the report.",
+  "Ya escribí el informe."
+ ],
+ "go": [
+  "I go to work by bus.",
+  "Voy al trabajo en colectivo."
+ ],
+ "went": [
+  "I went to the office yesterday.",
+  "Fui a la oficina ayer."
+ ],
+ "gone": [
+  "She’s gone home for the day.",
+  "Ya se fue a casa por hoy."
+ ],
+ "take": [
+  "I take notes during meetings.",
+  "Tomo notas durante las reuniones."
+ ],
+ "took": [
+  "I took notes during the meeting.",
+  "Tomé notas durante la reunión."
+ ],
+ "taken": [
+  "I’ve taken notes on the main points.",
+  "Tomé notas sobre los puntos principales."
+ ],
+ "see": [
+  "I see the same customers every week.",
+  "Veo a los mismos clientes cada semana."
+ ],
+ "saw": [
+  "I saw your message this morning.",
+  "Vi tu mensaje esta mañana."
+ ],
+ "seen": [
+  "Have you seen my message?",
+  "¿Viste mi mensaje?"
+ ],
+ "do": [
+  "I do the filing on Fridays.",
+  "Archivo los documentos los viernes."
+ ],
+ "did": [
+  "I did the filing yesterday.",
+  "Archivé los documentos ayer."
+ ],
+ "done": [
+  "I’ve done everything on the list.",
+  "Ya hice todo lo de la lista."
+ ],
+ "send": [
+  "I send the weekly update on Mondays.",
+  "Envío la actualización semanal los lunes."
+ ],
+ "sent": [
+  "I sent the document yesterday.",
+  "Envié el documento ayer."
+ ],
+ "make": [
+  "I make a list before each meeting.",
+  "Hago una lista antes de cada reunión."
+ ],
+ "made": [
+  "We’ve made a decision.",
+  "Ya tomamos una decisión."
+ ],
+ "speak": [
+  "I speak English at work.",
+  "Hablo inglés en el trabajo."
+ ],
+ "spoke": [
+  "I spoke to the team yesterday.",
+  "Hablé con el equipo ayer."
+ ],
+ "spoken": [
+  "I’ve already spoken to the team.",
+  "Ya hablé con el equipo."
+ ],
+ "read": [
+  "I’ve read the document.",
+  "Ya leí el documento."
+ ]
+}));
 function showResult(surface,contextual=true){
 const term=lex.normalize(String(surface).slice(0,80));const box=document.querySelector('#kv-result');if(!term){box.innerHTML='<p class="kv-small">Escribí una palabra o expresión en inglés.</p>';return}
 const personal=window.klevyVocabulary?.lookup(surface);
 const verbs=lex.verbForms(term);
+const example=verbs.length?verbExamples.get(term):null;
+const exampleHTML=example?`<p><b>Ejemplo</b><br><span lang="en">${esc(example[0])}</span><br><span lang="es" class="kv-small">${esc(example[1])}</span></p>`:'';
 const found=personal||lex.lookup(term)||(verbs.length?{meanings:[...new Set(verbs.map(verb=>verb.meaning))]}:null);
 const forms=verbs.map(verb=>`<p class="kv-small"><strong lang="en">${esc(verb.base)}</strong> · ${esc(verb.meaning)}<br>Infinitivo: <span lang="en">${esc(verb.base)}</span><br>Pasado simple: <span lang="en">${esc(verb.past)}</span><br>Participio: <span lang="en">${esc(verb.participle)}</span>${verb.base==='read'?'<br>Pronunciación: /riːd/ en presente y /red/ en pasado y participio.':''}</p>`).join('');
 const url='https://translate.google.com/?sl=en&tl=es&text='+encodeURIComponent(term)+'&op=translate';
-box.innerHTML=`<div class="kv-meaning"><strong lang="en">${esc(surface.slice(0,80))}</strong>${found?`${found.related?`<p class="kv-small">Forma relacionada con <b lang="en">${esc(found.base)}</b>.</p>`:''}${found.phrase?'<p class="kv-small">Expresión completa</p>':''}${personal?'<p class="kv-small">De tu planilla de vocabulario</p>':''}<ul>${found.meanings.slice(0,3).map(m=>`<li>${esc(m)}</li>`).join('')}</ul>${personal?.example?`<p lang="en">${esc(personal.example)}</p>`:''}`:'<p>Esta palabra todavía no tiene una entrada en el diccionario incluido. También podría ser un nombre propio.</p>'}${forms}</div><div class="kv-actions">${'speechSynthesis'in window?'<button type="button" id="kv-pronounce">♫ Escuchar</button>':''}${!found?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Consultar traducción externa ↗</a>`:''}</div><p id="kv-pron-status" class="kv-small" aria-live="polite"></p>${!found?'<p class="kv-small">La consulta externa abre otra pestaña y envía solo el término que elegiste. No es una consulta automática.</p>':''}`;
+box.innerHTML=`<div class="kv-meaning"><strong lang="en">${esc(surface.slice(0,80))}</strong>${found?`${found.related?`<p class="kv-small">Forma relacionada con <b lang="en">${esc(found.base)}</b>.</p>`:''}${found.phrase?'<p class="kv-small">Expresión completa</p>':''}${personal?'<p class="kv-small">De tu planilla de vocabulario</p>':''}<ul>${found.meanings.slice(0,3).map(m=>`<li>${esc(m)}</li>`).join('')}</ul>${personal?.example?`<p lang="en">${esc(personal.example)}</p>`:''}`:'<p>Esta palabra todavía no tiene una entrada en el diccionario incluido. También podría ser un nombre propio.</p>'}${forms}${exampleHTML}</div><div class="kv-actions">${'speechSynthesis'in window?'<button type="button" id="kv-pronounce">♫ Escuchar</button>':''}${!found?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Consultar traducción externa ↗</a>`:''}</div><p id="kv-pron-status" class="kv-small" aria-live="polite"></p>${!found?'<p class="kv-small">La consulta externa abre otra pestaña y envía solo el término que elegiste. No es una consulta automática.</p>':''}`;
 if(document.querySelector('#kv-pronounce'))document.querySelector('#kv-pronounce').onclick=()=>say(term);
 if(window.klevyContext){
 const contextEl=contextual&&anchor?.closest('[data-context-sentence]')||(contextual&&anchor?.closest('[lang="en"],.ep-q'));
