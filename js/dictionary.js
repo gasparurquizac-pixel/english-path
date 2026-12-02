@@ -68,7 +68,97 @@ for(const suffix of ['er','est'])if(term.endsWith(suffix)){const stem=term.slice
 for(const base of candidates)if(entries[base])return {term,base,meanings:entries[base],phrase:base.includes(' '),related:true};
 return null;
 }
-window.klevyLexicon={entries,lookup,normalize};
+const verbsByForm=new Map();
+for(const line of `be|was / were|been|ser / estar
+become|became|become|convertirse
+begin|began|begun|empezar
+break|broke|broken|romper
+bring|brought|brought|traer
+build|built|built|construir
+buy|bought|bought|comprar
+catch|caught|caught|atrapar
+choose|chose|chosen|elegir
+come|came|come|venir
+cost|cost|cost|costar
+cut|cut|cut|cortar
+do|did|done|hacer
+draw|drew|drawn|dibujar
+drink|drank|drunk|beber
+drive|drove|driven|conducir
+eat|ate|eaten|comer
+fall|fell|fallen|caer
+feel|felt|felt|sentir
+find|found|found|encontrar
+fly|flew|flown|volar
+forget|forgot|forgotten|olvidar
+get|got|got / gotten|obtener / conseguir
+give|gave|given|dar
+go|went|gone|ir
+grow|grew|grown|crecer
+have|had|had|tener / haber
+hear|heard|heard|oír
+hold|held|held|sostener
+hurt|hurt|hurt|doler / lastimar
+keep|kept|kept|guardar / mantener
+know|knew|known|saber / conocer
+leave|left|left|irse / dejar
+lend|lent|lent|prestar
+let|let|let|dejar / permitir
+lie|lay|lain|acostarse / estar recostado
+lay|laid|laid|poner / colocar
+lose|lost|lost|perder
+make|made|made|hacer / fabricar
+mean|meant|meant|significar
+meet|met|met|conocer / reunirse
+pay|paid|paid|pagar
+put|put|put|poner
+read|read|read|leer
+ride|rode|ridden|andar / montar
+ring|rang|rung|sonar / llamar por teléfono
+run|ran|run|correr
+say|said|said|decir
+see|saw|seen|ver
+sell|sold|sold|vender
+send|sent|sent|enviar
+set|set|set|fijar / configurar
+show|showed|shown|mostrar
+shut|shut|shut|cerrar
+sit|sat|sat|sentarse
+sleep|slept|slept|dormir
+speak|spoke|spoken|hablar
+spend|spent|spent|gastar / pasar tiempo
+stand|stood|stood|estar de pie
+swim|swam|swum|nadar
+take|took|taken|tomar / llevar
+teach|taught|taught|enseñar
+tell|told|told|decir / contar
+think|thought|thought|pensar
+throw|threw|thrown|tirar / lanzar
+understand|understood|understood|entender
+wake|woke|woken|despertarse
+wear|wore|worn|llevar puesto
+win|won|won|ganar
+write|wrote|written|escribir
+ask|asked|asked|preguntar / pedir
+call|called|called|llamar
+check|checked|checked|revisar / verificar
+help|helped|helped|ayudar
+need|needed|needed|necesitar
+open|opened|opened|abrir
+receive|received|received|recibir
+start|started|started|empezar
+use|used|used|usar
+work|worked|worked|trabajar`.split('\n')){
+ const [base,past,participle,meaning]=line.split('|');
+ const verb={base,past,participle,meaning};
+ for(const form of new Set([base,...past.split(' / '),...participle.split(' / ')])){
+  const matches=verbsByForm.get(form)||[];
+  matches.push(verb);
+  verbsByForm.set(form,matches);
+ }
+}
+const verbForms=surface=>verbsByForm.get(normalize(surface))||[];
+window.klevyLexicon={entries,lookup,normalize,verbForms};
 })();
 
 (()=>{
@@ -102,9 +192,11 @@ stopVoice();const u=new SpeechSynthesisUtterance(term);u.lang='en-GB';u.rate=.8;
 function showResult(surface,contextual=true){
 const term=lex.normalize(String(surface).slice(0,80));const box=document.querySelector('#kv-result');if(!term){box.innerHTML='<p class="kv-small">Escribí una palabra o expresión en inglés.</p>';return}
 const personal=window.klevyVocabulary?.lookup(surface);
-const found=personal||lex.lookup(term);
+const verbs=lex.verbForms(term);
+const found=personal||lex.lookup(term)||(verbs.length?{meanings:[...new Set(verbs.map(verb=>verb.meaning))]}:null);
+const forms=verbs.map(verb=>`<p class="kv-small"><strong lang="en">${esc(verb.base)}</strong> · ${esc(verb.meaning)}<br>Infinitivo: <span lang="en">${esc(verb.base)}</span><br>Pasado simple: <span lang="en">${esc(verb.past)}</span><br>Participio: <span lang="en">${esc(verb.participle)}</span>${verb.base==='read'?'<br>Pronunciación: /riːd/ en presente y /red/ en pasado y participio.':''}</p>`).join('');
 const url='https://translate.google.com/?sl=en&tl=es&text='+encodeURIComponent(term)+'&op=translate';
-box.innerHTML=`<div class="kv-meaning"><strong lang="en">${esc(surface.slice(0,80))}</strong>${found?`${found.related?`<p class="kv-small">Forma relacionada con <b lang="en">${esc(found.base)}</b>.</p>`:''}${found.phrase?'<p class="kv-small">Expresión completa</p>':''}${personal?'<p class="kv-small">De tu planilla de vocabulario</p>':''}<ul>${found.meanings.slice(0,3).map(m=>`<li>${esc(m)}</li>`).join('')}</ul>${personal?.example?`<p lang="en">${esc(personal.example)}</p>`:''}`:'<p>Esta palabra todavía no tiene una entrada en el diccionario incluido. También podría ser un nombre propio.</p>'}</div><div class="kv-actions">${'speechSynthesis'in window?'<button type="button" id="kv-pronounce">♫ Escuchar</button>':''}${!found?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Consultar traducción externa ↗</a>`:''}</div><p id="kv-pron-status" class="kv-small" aria-live="polite"></p>${!found?'<p class="kv-small">La consulta externa abre otra pestaña y envía solo el término que elegiste. No es una consulta automática.</p>':''}`;
+box.innerHTML=`<div class="kv-meaning"><strong lang="en">${esc(surface.slice(0,80))}</strong>${found?`${found.related?`<p class="kv-small">Forma relacionada con <b lang="en">${esc(found.base)}</b>.</p>`:''}${found.phrase?'<p class="kv-small">Expresión completa</p>':''}${personal?'<p class="kv-small">De tu planilla de vocabulario</p>':''}<ul>${found.meanings.slice(0,3).map(m=>`<li>${esc(m)}</li>`).join('')}</ul>${personal?.example?`<p lang="en">${esc(personal.example)}</p>`:''}`:'<p>Esta palabra todavía no tiene una entrada en el diccionario incluido. También podría ser un nombre propio.</p>'}${forms}</div><div class="kv-actions">${'speechSynthesis'in window?'<button type="button" id="kv-pronounce">♫ Escuchar</button>':''}${!found?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Consultar traducción externa ↗</a>`:''}</div><p id="kv-pron-status" class="kv-small" aria-live="polite"></p>${!found?'<p class="kv-small">La consulta externa abre otra pestaña y envía solo el término que elegiste. No es una consulta automática.</p>':''}`;
 if(document.querySelector('#kv-pronounce'))document.querySelector('#kv-pronounce').onclick=()=>say(term);
 if(window.klevyContext){
 const contextEl=contextual&&anchor?.closest('[data-context-sentence]')||(contextual&&anchor?.closest('[lang="en"],.ep-q'));
