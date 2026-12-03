@@ -236,24 +236,26 @@
    ['cloud','☁'],['tree','🌳'],['book','📖'],['coffee','☕'],['bicycle','🚲'],
    ['key','🔑'],['house','⌂'],['apple','🍎'],['cat','🐈'],['dog','🐕']
   ]);
-  for(const entry of entries.reverse()){
-   const tile=document.createElement('details');
-   const title=document.createElement('summary');
-   const icon=illustrations.get(identity(entry.term));
-   title.lang='en';
-   title.textContent=(icon?icon+'  ':'')+entry.term;
-   tile.append(title);
-   const meaning=document.createElement('p');
-   meaning.textContent=entry.translation;
-   tile.append(meaning);
-   if(entry.example){
-    const example=document.createElement('p');
-    example.lang='en';
-    example.textContent=entry.example;
-    tile.append(example);
-   }
+  wall.style.cssText='display:flex;flex-wrap:wrap;align-items:end;gap:22px;background:radial-gradient(ellipse at top,#305046,#182c26);border:5px solid #836b50;padding:24px;color:#fff4d5';
+  const caption=document.createElement('p');
+  caption.setAttribute('role','status');
+  for(const entry of entries){
+   const tile=document.createElement('button');
+   tile.type='button';
+   tile.lang='en';
+   tile.style.cssText='display:grid;justify-items:center;gap:6px;background:transparent;color:inherit;border:0;min-height:48px;max-width:100%;overflow-wrap:anywhere;font-style:italic';
+   const drawing=document.createElement('span');
+   drawing.setAttribute('aria-hidden','true');
+   drawing.style.cssText='font:46px Georgia,serif;line-height:1;color:#bde5cb;filter:grayscale(1)';
+   drawing.textContent=identity(entry.term)==='shared'?'◁▣▷':illustrations.get(identity(entry.term))||'';
+   if(drawing.textContent)tile.append(drawing);
+   tile.append(entry.term);
+   tile.onclick=()=>{
+    caption.textContent=entry.term+' · '+entry.translation+(entry.example?' · '+entry.example:'');
+   };
    wall.append(tile);
   }
+  container.append(caption);
  }
  function draw(message='',quick=false){
   screen=root.querySelector('#personal-vocabulary');
