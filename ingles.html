@@ -165,6 +165,19 @@ body,body button,body input,body select,body textarea,body dialog{
 .pv-expected span,.pv-expected strong{display:block}
 .pv-expected strong{font-size:1.5rem;overflow-wrap:anywhere}
 </style>
+<style>
+#today-vocab-scene{margin:0 0 16px;padding:8px 12px;border-radius:14px;background:#243f36;color:#f4f2da}
+.vocab-scene .pv-chalk-wall{margin:0;padding:0;background:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.vocab-scene canvas{max-width:100%;height:auto!important}
+.vocab-scene p{margin:0;font-size:.875rem;overflow-wrap:anywhere}
+.vocab-scene p:not(:empty){padding:8px 4px}
+@media(max-width:600px){.vocab-scene .pv-chalk-wall{grid-template-columns:minmax(0,1fr)}.vocab-scene button:not(:first-child){display:none}}
+@media(min-width:1450px){
+ #today-vocab-scene{position:absolute;top:310px;left:calc(50% + 550px);width:min(180px,calc(50% - 560px));background:transparent}
+ .vocab-scene .pv-chalk-wall{grid-template-columns:minmax(0,1fr);background:#243f36;padding:8px}
+ .vocab-scene p:not(:empty){background:#243f36;border-radius:8px}
+}
+</style>
 </head>
 <body>
 <main>
@@ -532,7 +545,7 @@ window.addEventListener("pagehide",stopVoice);
 <script src="js/varied-tasks.js"></script>
 <script src="js/varied-practice.js"></script>
 
-<script src="js/personal-vocabulary.js?v=15"></script>
+<script src="js/personal-vocabulary.js?v=16"></script>
 <script>
 (()=>{
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -552,7 +565,7 @@ const actions={review:document.querySelector('#daily-start')?.onclick,speaking:d
 const done=Number(answered===plan.items.length)+Number(plan.speakingDone)+Number(plan.writingDone),next=answered<plan.items.length?'review':!plan.speakingDone?'speaking':!plan.writingDone?'writing':'complete';
 const messages={review:['Retomá lo aprendido',`${answered?`${answered} de ${plan.items.length} preguntas respondidas. `:''}Una sesión breve de preguntas de tu ruta y repasos pendientes.`,answered?'Continuar mi ruta':'Practicar mi ruta'],speaking:['Una respuesta en voz alta','Prepará tus ideas, respondé y escuchate. Elegí una cosa para mejorar.','Empezar práctica oral'],writing:['Dale forma a una idea','Escribí o retomá un borrador. Después revisalo con una guía.','Ir a mi texto'],complete:['Por hoy, objetivo cumplido','Terminaste la propuesta de hoy. Podés descansar o elegir otra actividad.','Explorar actividades']};const [title,text,label]=messages[next];
 const vocabResume=window.klevyVocabulary?.resume();
-page('today','Tu práctica de hoy','',`<div class="today-layout">
+page('today','Tu práctica de hoy','',`<aside id="today-vocab-scene" aria-label="Palabras de mi pizarrón"></aside><div class="today-layout">
  <div class="simple-today">
   <ul class="today-steps" aria-label="Progreso de hoy">${[['Repasar',answered===plan.items.length],['Hablar',plan.speakingDone],['Escribir',plan.writingDone]].map(([name,complete])=>`<li class="${complete?'step-complete':''}"><span aria-hidden="true">${complete?'✓':'○'}</span> ${name}<span class="step-status"> · ${complete?'Completo':'Pendiente'}</span></li>`).join('')}</ul>
   <h3>${title}</h3><p>${E(text)}</p>
@@ -563,6 +576,7 @@ page('today','Tu práctica de hoy','',`<div class="today-layout">
   <button class="today-shortcut" id="today-corrections" type="button"><strong>Mis errores frecuentes</strong><span>Practicá las frases que corregiste</span></button>
  </div>
 </div><details class="simple-details"><summary>Ver mi plan de hoy</summary>${state.daily.archivedPlans?.[plan.date+":"+state.level+":v1"]?'<p class="simple-note">El plan se actualizó con preguntas revisadas. Tu propuesta anterior y sus respuestas se conservan en el historial.</p>':""}<ol class="simple-plan"><li>${answered===plan.items.length?'✓ ':''}Repasar preguntas · ${answered}/${plan.items.length}</li><li>${plan.speakingDone?'✓ ':''}Practicar una respuesta oral</li><li>${plan.writingDone?'✓ ':''}Escribir y revisar</li></ol><p class="simple-note">Se guarda en este navegador. Podés hacer una parte y seguir después.</p></details>${window.klevyPracticeDays.week()}`);
+window.klevyVocabulary?.scene(document.querySelector('#today-vocab-scene'));
 document.querySelector('.practice-week ul').onclick=event=>{
  const day=event.target.closest('button');
  if(!day)return;
