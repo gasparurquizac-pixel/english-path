@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Klevy · Inglés B1/B2</title>
 <style>
 *{box-sizing:border-box}
@@ -166,8 +166,28 @@ body,body button,body input,body select,body textarea,body dialog{
 .pv-expected strong{font-size:1.5rem;overflow-wrap:anywhere}
 </style>
 
+<style>
+html{overscroll-behavior:none}
+body{min-height:100vh;min-height:100dvh;isolation:isolate;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body::before{content:"";position:fixed;inset:-5%;z-index:-2;pointer-events:none;background:radial-gradient(ellipse at 14% 18%,rgba(127,201,164,.19),transparent 46%),radial-gradient(ellipse at 89% 76%,rgba(69,165,122,.13),transparent 50%);animation:klevy-aurora 28s ease-in-out infinite alternate}
+html[data-theme="dark"] body::before{background:radial-gradient(ellipse at 14% 18%,rgba(129,219,176,.13),transparent 46%),radial-gradient(ellipse at 89% 76%,rgba(61,148,111,.19),transparent 50%)}
+@keyframes klevy-aurora{to{transform:translate(2%,-2%) scale(1.04)}}
+@media(prefers-reduced-motion:reduce){body::before{animation:none}}
+.klevy-growth{position:fixed;z-index:-1;pointer-events:none;right:clamp(12px,5vw,90px);bottom:6vh;width:130px;height:240px;color:#579c7c;opacity:.29}
+.klevy-growth::before{content:"";position:absolute;inset:8% auto 0 50%;width:3px;background:linear-gradient(transparent,currentColor 36%);border-radius:50%}
+.klevy-growth i{position:absolute;bottom:var(--leaf-height);width:42px;height:24px;background:currentColor;border-radius:95% 12% 95% 12%;transform:rotate(var(--leaf-turn))}
+.klevy-growth i:nth-child(odd){right:50%;border-radius:12% 95% 12% 95%}
+.klevy-growth i:nth-child(even){left:50%}
+.simple-page.panel{background:rgba(255,255,255,.85);backdrop-filter:blur(12px)}
+html[data-theme="dark"] .simple-page.panel{background:rgba(25,42,34,.89)}
+header,nav,button,summary{-webkit-user-select:none;user-select:none}
+main button,main select{min-height:44px}
+.simple-page h2{font-size:clamp(1.5rem,2.5vw,1.85rem)}
+@media(max-width:700px){.klevy-growth{right:8px;bottom:12px;transform:scale(.65);transform-origin:bottom right;opacity:.2}}
+</style>
 </head>
 <body>
+<div class="klevy-growth" aria-hidden="true"><i hidden style="--leaf-height:15%;--leaf-turn:42deg;--leaf-side:right"></i><i hidden style="--leaf-height:25%;--leaf-turn:-42deg;--leaf-side:left"></i><i hidden style="--leaf-height:35%;--leaf-turn:42deg;--leaf-side:right"></i><i hidden style="--leaf-height:45%;--leaf-turn:-42deg;--leaf-side:left"></i><i hidden style="--leaf-height:55%;--leaf-turn:42deg;--leaf-side:right"></i><i hidden style="--leaf-height:65%;--leaf-turn:-42deg;--leaf-side:left"></i><i hidden style="--leaf-height:75%;--leaf-turn:42deg;--leaf-side:right"></i><i hidden style="--leaf-height:85%;--leaf-turn:-42deg;--leaf-side:left"></i></div>
 <main>
 <div class="klevy-masthead">
 <header>
@@ -314,7 +334,7 @@ const level=document.querySelector("#level");
   const days=read(),today=dateKey(new Date());
   if(days.has(today))return;
   days.add(today);
-  try{localStorage.setItem(key,JSON.stringify([...days]))}catch{}
+  try{localStorage.setItem(key,JSON.stringify([...days]));grow()}catch{}
  }
  function week(){
   const days=read(),now=new Date();
@@ -328,7 +348,14 @@ const level=document.querySelector("#level");
   }).join('');
   return '<details class="practice-week"><summary>Días de práctica <span class="practice-count" aria-label="'+count+' de los últimos 7 días">'+count+'/7</span></summary><ul>'+items+'</ul><p class="practice-detail" role="status">Elegí un día para ver su estado.</p></details>';
  }
+ function grow(){
+  const plant=document.querySelector('.klevy-growth');
+  if(!plant)return;
+  const count=Math.min(read().size,8);
+  plant.querySelectorAll('i').forEach((leaf,index)=>{leaf.hidden=index>=count});
+ }
  window.klevyPracticeDays={record,week};
+ document.addEventListener('DOMContentLoaded',grow);
  window.addEventListener('klevy:productive-completed',record);
 })();
 </script>
