@@ -149,6 +149,13 @@ body,body button,body input,body select,body textarea,body dialog{
  border:1px solid rgba(118,151,137,.55);border-radius:10px;
 }
 </style>
+<style>
+#pv-chalkboard{margin-top:16px}
+#pv-chalkboard summary{cursor:pointer}
+.pv-chalk-wall{margin-top:12px;padding:16px;border-radius:12px;background:#203a33;color:#f4f2da;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+.pv-chalk-wall details{padding:10px;border:1px dashed #9fb7a2;border-radius:8px;overflow-wrap:anywhere}
+.pv-chalk-wall p{margin:8px 0 0}
+</style>
 </head>
 <body>
 <main>
@@ -516,7 +523,7 @@ window.addEventListener("pagehide",stopVoice);
 <script src="js/varied-tasks.js"></script>
 <script src="js/varied-practice.js"></script>
 
-<script src="js/personal-vocabulary.js?v=11"></script>
+<script src="js/personal-vocabulary.js?v=12"></script>
 <script>
 (()=>{
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
