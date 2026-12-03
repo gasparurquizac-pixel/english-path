@@ -79,10 +79,10 @@
   const masked=example.replace(pattern,'___');
   return masked!==example&&/[\p{L}\p{N}]/u.test(masked)?masked:null;
  }
- function sessionCards(cards,now,mode){
+ function sessionCards(cards,now,mode,limit=10){
   return cards.filter(card=>!card.inactive&&card.due<=now&&(mode!=='gap'||gapExample(card)))
    .sort((a,b)=>Number(!a.due)-Number(!b.due)||a.due-b.due)
-   .slice(0,10);
+   .slice(0,limit);
  }
  function restorePractice(data){
   const session=data.session;
@@ -92,11 +92,11 @@
   const cards=session.ids.map(id=>data.cards.find(card=>card.id===id&&!card.inactive));
   if(cards.some(card=>!card)||(session.mode==='gap'&&cards.some(card=>!gapExample(card))))return null;
   return {cards,mode:session.mode,results:session.results,
-   finished:!!session.finished||session.results.length===cards.length,revealed:!!session.revealed};
+   attempt:typeof session.attempt==='string'?session.attempt:'',finished:!!session.finished||session.results.length===cards.length,revealed:!!session.revealed};
  }
  function saveSession(session,isRevealed,cards=saved.cards){
   const serial=session?{ids:session.cards.map(card=>card.id),mode:session.mode,
-   results:session.results,finished:session.finished,revealed:isRevealed}:null;
+   results:session.results,attempt:session.attempt,finished:session.finished,revealed:isRevealed}:null;
   write({...saved,cards,session:serial});
   practice=session;
   revealed=isRevealed;
@@ -190,7 +190,7 @@
   }catch(error){status.textContent=error.message||'No se pudo actualizar el vocabulario.'}
   finally{busy=false;button.disabled=false;}
  }
- function draw(message=''){
+ function draw(message='',quick=false){
   screen=root.querySelector('#personal-vocabulary');
   if(!screen)return;
   const config=window.klevyVocabularyGoogle ?? {
@@ -250,14 +250,18 @@
    button.onclick=handler;
    return button;
   }
-  function start(mode){
+  function start(mode,limit=10){
    if(busy)return;
-   const cards=sessionCards(saved.cards,Date.now(),mode);
+   const cards=sessionCards(saved.cards,Date.now(),mode,limit);
    if(!cards.length)return;
    try{saveSession({cards,mode,results:[],finished:false},false)}
    catch{status.textContent='No se pudo guardar la sesión en este navegador.';return;}
    draw();
    root.querySelector('#pv-prompt')?.focus();
+  }
+  if(quick&&(!practice||practice.finished)&&sessionCards(saved.cards,Date.now(),'es-en',5).length){
+   start('es-en',5);
+   return;
   }
   if(!practice){
    if(!due.length){
@@ -300,13 +304,26 @@
   prompt.id='pv-prompt';
   prompt.tabIndex=-1;
   if(!revealed){
-   if(reverse)element('p','Intentá decir la expresión en inglés antes de revelar la respuesta.');
+   if(reverse){
+    const input=element('input','','en');
+    input.type='text';
+    input.placeholder='Escribí la respuesta en inglés';
+    input.setAttribute('aria-label',input.placeholder);
+    input.autocapitalize='none';
+    input.spellcheck=false;
+   }
    if(gap)element('p','Completá el espacio en inglés antes de ver la respuesta.');
    action(gap?'Ver respuesta':reverse?'Ver expresión en inglés':'Ver significado',()=>{
-    try{saveSession(practice,true);draw(message);root.querySelector('#pv-answer')?.focus()}
+    try{
+     const attempt=panel.querySelector('input')?.value.trim();
+     saveSession({...practice,attempt},true);
+     draw(message);
+     root.querySelector('#pv-answer')?.focus();
+    }
     catch{status.textContent='No se pudo guardar la sesión en este navegador.'}
    },true);
   }else{
+   if(practice.attempt)element('p','Tu respuesta: '+practice.attempt,'en');
    const answer=element('p',gap||reverse?current.term:current.translation,gap||reverse?'en':'es');
    answer.id='pv-answer';answer.tabIndex=-1;
    if(current.example)element('p',current.example,'en');
@@ -320,7 +337,7 @@
         after:[recalled?'✅ La sé':'🔁 Repasar',sheetDate(due)]}
       }:item);
       const results=[...practice.results,{term:current.term,recalled}];
-      saveSession({...practice,results,finished:results.length>=practice.cards.length},false,cards);
+      saveSession({...practice,attempt:'',results,finished:results.length>=practice.cards.length},false,cards);
       draw(practice.finished?'Sesión guardada en Klevy.':'');
       root.querySelector('#pv-prompt')?.focus();
      }catch{status.textContent='No se pudo guardar el repaso en este navegador.'}
@@ -342,7 +359,7 @@
   return {meanings:[...new Set(matches.map(card=>card.translation))],phrase:term.includes(' '),
    example:matches.find(card=>card.example)?.example||''};
  }
- window.klevyVocabulary={lookup,open:()=>draw(),resume(){
+ window.klevyVocabulary={lookup,open:quick=>draw('',quick),resume(){
   return practice&&!practice.finished?{position:practice.results.length+1,total:practice.cards.length}:null;
  }};
 })();
