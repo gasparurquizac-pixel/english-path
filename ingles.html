@@ -185,6 +185,31 @@ main button,main select{min-height:44px}
 .simple-page h2{font-size:clamp(1.5rem,2.5vw,1.85rem)}
 @media(max-width:700px){.klevy-growth{right:8px;bottom:12px;transform:scale(.65);transform-origin:bottom right;opacity:.2}}
 </style>
+<style>
+.simple-page{--lifted:#eaf3ed;--lifted-hover:#e1eee5;--layer-shadow:0 8px 24px rgba(31,72,55,.09);--progress-fill:#337557;--progress-track:#adc9b8}
+html[data-theme="dark"] .simple-page{--lifted:#233d32;--lifted-hover:#2d4b3e;--layer-shadow:0 8px 24px rgba(0,0,0,.19);--progress-fill:#a2dfb9;--progress-track:#537264}
+main .simple-page.panel{border:0;border-radius:28px;box-shadow:var(--layer-shadow)}
+main .simple-page .simple-today,main .simple-page .today-shortcut,
+main .simple-page .explore-cards button,main .simple-page .learning-cards button{
+ border:0;border-radius:22px;background:var(--lifted);box-shadow:var(--layer-shadow)}
+main .simple-page .today-shortcut:hover,main .simple-page .explore-cards button:hover,main .simple-page .learning-cards button:hover{background:var(--lifted-hover)}
+main [data-simple-screen="today"] details:is(.simple-details,.practice-week){border:0;border-radius:22px;padding:0 16px;background:var(--lifted);box-shadow:var(--layer-shadow);margin:12px 0 0}
+main [data-simple-screen="today"] details[open]:is(.simple-details,.practice-week){padding-bottom:14px}
+main [data-simple-screen="today"] details:is(.simple-details,.practice-week)>summary{
+ display:flex;align-items:center;gap:10px;min-height:52px;list-style:none;cursor:pointer;padding:8px 0}
+main [data-simple-screen="today"] details>summary::-webkit-details-marker{display:none}
+main [data-simple-screen="today"] details:is(.simple-details,.practice-week)>summary::after{
+ content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin-inline-start:auto;flex:none}
+main [data-simple-screen="today"] details[open]:is(.simple-details,.practice-week)>summary::after{transform:rotate(225deg)}
+main [data-simple-screen="today"] .simple-details>summary::before{content:"▤" / "";color:var(--progress-fill);font-size:1.15rem}
+.weekly-ring{position:relative;width:32px;height:32px;border-radius:50%;flex:none;background:conic-gradient(var(--progress-fill) var(--weekly-progress),var(--progress-track) 0)}
+.weekly-ring::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--lifted)}
+.weekly-label{font-weight:800}
+.weekly-streak{display:block;font-size:.8rem;font-weight:600}
+.weekly-dots{display:flex;gap:4px;margin-inline-start:auto}
+.weekly-dots i{width:8px;height:8px;border-radius:50%;background:var(--progress-track)}
+.weekly-dots .filled{background:var(--progress-fill)}
+</style>
 </head>
 <body>
 <div class="klevy-growth" aria-hidden="true"><i hidden style="--leaf-height:15%;--leaf-turn:42deg;--leaf-side:right"></i><i hidden style="--leaf-height:25%;--leaf-turn:-42deg;--leaf-side:left"></i><i hidden style="--leaf-height:35%;--leaf-turn:42deg;--leaf-side:right"></i><i hidden style="--leaf-height:45%;--leaf-turn:-42deg;--leaf-side:left"></i><i hidden style="--leaf-height:55%;--leaf-turn:42deg;--leaf-side:right"></i><i hidden style="--leaf-height:65%;--leaf-turn:-42deg;--leaf-side:left"></i><i hidden style="--leaf-height:75%;--leaf-turn:42deg;--leaf-side:right"></i><i hidden style="--leaf-height:85%;--leaf-turn:-42deg;--leaf-side:left"></i></div>
@@ -340,13 +365,18 @@ const level=document.querySelector("#level");
   const days=read(),now=new Date();
   const dates=Array.from({length:7},(_,i)=>new Date(now.getFullYear(),now.getMonth(),now.getDate()-6+i));
   const count=dates.filter(date=>days.has(dateKey(date))).length;
+  const cursor=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  if(!days.has(dateKey(cursor)))cursor.setDate(cursor.getDate()-1);
+  let streak=0;
+  while(days.has(dateKey(cursor))){streak++;cursor.setDate(cursor.getDate()-1)}
+  const dots=dates.map(date=>'<i class="'+(days.has(dateKey(date))?'filled':'')+'"></i>').join('');
   const items=dates.map(date=>{
    const practiced=days.has(dateKey(date));
    const label=date.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'});
    const detail=label+(practiced?' · Práctica registrada':' · Sin práctica registrada');
    return '<li><button type="button" class="'+(practiced?'practiced':'')+'" aria-pressed="false"'+(dateKey(date)===dateKey(now)?' aria-current="date"':'')+' aria-label="'+detail+'">'+date.toLocaleDateString('es-AR',{weekday:'short'})+' '+date.getDate()+(practiced?' ✓':'')+'</button></li>';
   }).join('');
-  return '<details class="practice-week"><summary>Días de práctica <span class="practice-count" aria-label="'+count+' de los últimos 7 días">'+count+'/7</span></summary><ul>'+items+'</ul><p class="practice-detail" role="status">Elegí un día para ver su estado.</p></details>';
+  return '<details class="practice-week"><summary><span class="weekly-ring" style="--weekly-progress:'+count/7*100+'%" aria-hidden="true"></span><span class="weekly-label">Días de práctica <span class="weekly-streak">Racha · '+streak+(streak===1?' día':' días')+'</span></span><span class="weekly-dots" aria-hidden="true">'+dots+'</span><span class="step-status">'+count+' de los últimos 7 días</span></summary><ul>'+items+'</ul><p class="practice-detail" role="status">Elegí un día para ver su estado.</p></details>';
  }
  function grow(){
   const plant=document.querySelector('.klevy-growth');
