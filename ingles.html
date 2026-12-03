@@ -133,8 +133,8 @@ body,body button,body input,body select,body textarea,body dialog{
 .simple-page h3,.simple-menu strong,.today-shortcut strong{font-weight:800}
 </style>
 <style>
-.practice-week{border:1px solid rgba(118,151,137,.55);border-radius:14px;padding:14px 16px;margin:0 0 16px}
-.practice-week h3,.practice-week p{margin:0 0 6px}
+.practice-week{margin:12px 0 0}
+.practice-week summary{width:fit-content;padding:8px 0;cursor:pointer;font-size:.875rem}
 .practice-week ul{list-style:none;padding:0;margin:8px 0 0;display:flex;gap:6px;flex-wrap:wrap}
 .practice-week li{font-size:.875rem;border-radius:8px;padding:5px 8px;background:rgba(118,151,137,.12)}
 .practice-week .practiced{background:rgba(102,176,144,.32);font-weight:800}
@@ -299,7 +299,7 @@ const level=document.querySelector("#level");
    const label=date.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'});
    return '<li class="'+(practiced?'practiced':'')+'"'+(dateKey(date)===dateKey(now)?' aria-current="date"':'')+'><span class="step-status">'+label+(practiced?', con práctica':', sin práctica registrada')+'</span><span aria-hidden="true">'+date.toLocaleDateString('es-AR',{weekday:'short'})+' '+date.getDate()+(practiced?' ✓':'')+'</span></li>';
   }).join('');
-  return '<section class="practice-week"><h3>Días de práctica</h3><p>Practicaste '+count+' de los últimos 7 días.</p><ul>'+items+'</ul></section>';
+  return '<details class="practice-week"><summary>Días de práctica · '+count+' de 7</summary><ul>'+items+'</ul></details>';
  }
  window.klevyPracticeDays={record,week};
  window.addEventListener('klevy:productive-completed',record);
@@ -526,7 +526,7 @@ const actions={review:document.querySelector('#daily-start')?.onclick,speaking:d
 const done=Number(answered===plan.items.length)+Number(plan.speakingDone)+Number(plan.writingDone),next=answered<plan.items.length?'review':!plan.speakingDone?'speaking':!plan.writingDone?'writing':'complete';
 const messages={review:['Retomá lo aprendido',`${answered?`${answered} de ${plan.items.length} preguntas respondidas. `:''}Una sesión breve de preguntas de tu ruta y repasos pendientes.`,answered?'Continuar mi ruta':'Practicar mi ruta'],speaking:['Una respuesta en voz alta','Prepará tus ideas, respondé y escuchate. Elegí una cosa para mejorar.','Empezar práctica oral'],writing:['Dale forma a una idea','Escribí o retomá un borrador. Después revisalo con una guía.','Ir a mi texto'],complete:['Por hoy, objetivo cumplido','Terminaste la propuesta de hoy. Podés descansar o elegir otra actividad.','Explorar actividades']};const [title,text,label]=messages[next];
 const vocabResume=window.klevyVocabulary?.resume();
-page('today','Tu práctica de hoy','',`${window.klevyPracticeDays.week()}<div class="today-layout">
+page('today','Tu práctica de hoy','',`<div class="today-layout">
  <div class="simple-today">
   <ul class="today-steps" aria-label="Progreso de hoy">${[['Repasar',answered===plan.items.length],['Hablar',plan.speakingDone],['Escribir',plan.writingDone]].map(([name,complete])=>`<li class="${complete?'step-complete':''}"><span aria-hidden="true">${complete?'✓':'○'}</span> ${name}<span class="step-status"> · ${complete?'Completo':'Pendiente'}</span></li>`).join('')}</ul>
   <h3>${title}</h3><p>${E(text)}</p>
@@ -536,7 +536,7 @@ page('today','Tu práctica de hoy','',`${window.klevyPracticeDays.week()}<div cl
   ${vocabResume?`<button class="today-shortcut" id="today-vocab-resume" type="button"><strong>Continuar vocabulario</strong><span>Tarjeta ${vocabResume.position} de ${vocabResume.total}</span></button>`:window.klevyVocabulary?'<button class="today-shortcut" id="today-vocab-quick" type="button"><strong>Repasar vocabulario</strong><span>Hasta 5 expresiones de tu planilla</span></button>':''}
   <button class="today-shortcut" id="today-corrections" type="button"><strong>Mis errores frecuentes</strong><span>Practicá las frases que corregiste</span></button>
  </div>
-</div><details class="simple-details"><summary>Ver mi plan de hoy</summary>${state.daily.archivedPlans?.[plan.date+":"+state.level+":v1"]?'<p class="simple-note">El plan se actualizó con preguntas revisadas. Tu propuesta anterior y sus respuestas se conservan en el historial.</p>':""}<ol class="simple-plan"><li>${answered===plan.items.length?'✓ ':''}Repasar preguntas · ${answered}/${plan.items.length}</li><li>${plan.speakingDone?'✓ ':''}Practicar una respuesta oral</li><li>${plan.writingDone?'✓ ':''}Escribir y revisar</li></ol><p class="simple-note">Se guarda en este navegador. Podés hacer una parte y seguir después.</p></details>`);
+</div><details class="simple-details"><summary>Ver mi plan de hoy</summary>${state.daily.archivedPlans?.[plan.date+":"+state.level+":v1"]?'<p class="simple-note">El plan se actualizó con preguntas revisadas. Tu propuesta anterior y sus respuestas se conservan en el historial.</p>':""}<ol class="simple-plan"><li>${answered===plan.items.length?'✓ ':''}Repasar preguntas · ${answered}/${plan.items.length}</li><li>${plan.speakingDone?'✓ ':''}Practicar una respuesta oral</li><li>${plan.writingDone?'✓ ':''}Escribir y revisar</li></ol><p class="simple-note">Se guarda en este navegador. Podés hacer una parte y seguir después.</p></details>${window.klevyPracticeDays.week()}`);
 if(vocabResume)document.querySelector('#today-vocab-resume').onclick=()=>openVocabulary(true);
 document.querySelector('#today-corrections').onclick=()=>{
  cleanup();
