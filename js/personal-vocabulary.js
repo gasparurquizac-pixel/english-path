@@ -190,6 +190,38 @@
   }catch(error){status.textContent=error.message||'No se pudo actualizar el vocabulario.'}
   finally{busy=false;button.disabled=false;}
  }
+ function mountSearch(section){
+  const input=section.querySelector('input');
+  const results=section.querySelector('ul');
+  const status=section.querySelector('[role="status"]');
+  const normalize=value=>identity(value).normalize('NFD').replace(/\p{M}/gu,'');
+  input.addEventListener('input',()=>{
+   const query=normalize(input.value);
+   results.replaceChildren();
+   status.textContent='';
+   if(!query)return;
+   const matches=saved.cards.filter(card=>!card.inactive&&
+    [card.term,card.translation].some(value=>normalize(value).includes(query)));
+   status.textContent=matches.length>20
+    ? 'Mostrando 20 de '+matches.length+' resultados. Afiná la búsqueda.'
+    : matches.length ? matches.length+' '+(matches.length===1?'resultado':'resultados')
+    : 'No encontramos coincidencias.';
+   for(const card of matches.slice(0,20)){
+    const item=document.createElement('li');
+    const term=document.createElement('strong');
+    term.lang='en';
+    term.textContent=card.term;
+    item.append(term,' · '+card.translation);
+    if(card.example){
+     const example=document.createElement('div');
+     example.lang='en';
+     example.textContent=card.example;
+     item.append(example);
+    }
+    results.append(item);
+   }
+  });
+ }
  function draw(message='',quick=false){
   screen=root.querySelector('#personal-vocabulary');
   if(!screen)return;
@@ -204,7 +236,7 @@
   const enabled=!!(connection.clientId&&connection.apiKey&&connection.projectNumber);
   const due=saved.cards.filter(card=>!card.inactive&&card.due<=Date.now());
   const pending=saved.cards.filter(card=>card.pending).length;
-  screen.innerHTML='<h2>Mi vocabulario</h2><p id="pv-status" role="status"></p><p id="pv-count"></p><details id="pv-settings"><summary>Configurar clave de Google Picker</summary><form id="pv-key-form"><label for="pv-key">Clave de navegador restringida</label> <input id="pv-key" type="password" autocomplete="off" spellcheck="false" required> <button type="submit">Guardar clave</button></form></details><button id="pv-sync" disabled></button><button id="pv-change" hidden disabled>Elegir otra planilla</button><details id="pv-link"><summary>Conectar con el enlace de mi planilla</summary><form id="pv-link-form"><label for="pv-link-url">Enlace de Google Sheets</label> <input id="pv-link-url" type="url" required> <button id="pv-link-submit" type="submit" disabled>Conectar planilla</button></form></details><section id="pv-practice" class="panel"></section>';
+  screen.innerHTML='<h2>Mi vocabulario</h2><p id="pv-status" role="status"></p><p id="pv-count"></p><details id="pv-settings"><summary>Configurar clave de Google Picker</summary><form id="pv-key-form"><label for="pv-key">Clave de navegador restringida</label> <input id="pv-key" type="password" autocomplete="off" spellcheck="false" required> <button type="submit">Guardar clave</button></form></details><button id="pv-sync" disabled></button><button id="pv-change" hidden disabled>Elegir otra planilla</button><details id="pv-link"><summary>Conectar con el enlace de mi planilla</summary><form id="pv-link-form"><label for="pv-link-url">Enlace de Google Sheets</label> <input id="pv-link-url" type="url" required> <button id="pv-link-submit" type="submit" disabled>Conectar planilla</button></form></details><section id="pv-search" class="panel" hidden><label for="pv-search-input"><strong>Buscar en mi vocabulario</strong></label><input id="pv-search-input" type="search" placeholder="Palabra o frase en inglés o español" style="display:block;width:100%;margin-top:8px;font-size:1rem"><div role="status"></div><ul></ul></section><section id="pv-practice" class="panel"></section>';
   const find=id=>screen.querySelector('#'+id);
   const status=find('pv-status'), syncButton=find('pv-sync'), change=find('pv-change');
   status.textContent=message||('Cargando conexión con Google…');
@@ -235,6 +267,9 @@
   };
   syncButton.onclick=()=>sync(connection,syncButton,status,false);
   change.onclick=()=>sync(connection,change,status,true);
+  const search=find('pv-search');
+  search.hidden=!!(practice&&!practice.finished)||!saved.cards.some(card=>!card.inactive);
+  if(!search.hidden)mountSearch(search);
   const panel=find('pv-practice');
   function element(tag,value,lang){
    const el=document.createElement(tag);
