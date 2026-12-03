@@ -8,7 +8,7 @@
   const raw = JSON.parse(localStorage.getItem(key));
   if (raw && Array.isArray(raw.cards)) saved = raw;
  } catch {}
- let screen, practice=null, revealed=false, busy=false, sdk;
+ let screen, practice=null, revealed=false, busy=false, sdk,pickerSdk;
  const clean = value => String(value ?? '').trim();
  const identity = value => clean(value).normalize('NFKC').toLowerCase().replace(/\s+/g, ' ');
  function sheetDue(value){
@@ -96,13 +96,17 @@
   });
  }
  function prepare(){
-  if(!sdk) sdk=Promise.all([
-   loadScript('https://accounts.google.com/gsi/client'),
-   loadScript('https://apis.google.com/js/api.js').then(()=>new Promise((resolve,reject)=>{
-    gapi.load('picker',{callback:resolve,onerror:reject,timeout:10000,ontimeout:reject});
-   }))
-  ]).catch(error=>{sdk=null;throw error});
+  if(!sdk)sdk=loadScript('https://accounts.google.com/gsi/client').catch(error=>{sdk=null;throw error});
   return sdk;
+ }
+ function preparePicker(){
+  if(!pickerSdk)pickerSdk=loadScript('https://apis.google.com/js/api.js').then(()=>new Promise((resolve,reject)=>{
+   gapi.load('picker',{callback:resolve,onerror:reject,timeout:10000,ontimeout:reject});
+  })).catch(error=>{pickerSdk=null;throw error});
+  return pickerSdk;
+ }
+ function spreadsheetId(input){
+  return /^https:\/\/docs\.google\.com\/spreadsheets\/d\/([A-Za-z0-9_-]+)(?:[/?#]|$)/.exec(input.trim())?.[1]||'';
  }
  function accessToken(config){
   return new Promise((resolve,reject)=>{
@@ -126,19 +130,22 @@
     }).build().setVisible(true);
   });
  }
- async function sync(config,button,status,choose){
+ async function sync(config,button,status,choose,directFile=''){
   if(busy)return;
   busy=true;
   button.disabled=true;
   try{
-   if(choose&&saved.cards.some(card=>card.pending))throw Error('Actualizá primero la planilla actual para enviar los repasos pendientes.');
+   if((choose||(directFile&&directFile!==saved.file))&&saved.cards.some(card=>card.pending))throw Error('Actualizá primero la planilla actual para enviar los repasos pendientes.');
    const token=await accessToken(config);
-   const file=choose||!saved.file?await pick(config,token):saved.file;
+   const needsPicker=!directFile&&(choose||!saved.file);
+   if(needsPicker)await preparePicker();
+   const file=directFile||(needsPicker?await pick(config,token):saved.file);
    if(!file)return;
    const endpoint='https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(file)+'/values';
    const headers={Authorization:'Bearer '+token};
    async function read(range,option){
     const response=await fetch(endpoint+'/'+encodeURIComponent(range)+'?valueRenderOption='+option,{headers});
+    if(directFile&&(response.status===403||response.status===404))throw Error('Google no autorizó esta planilla para Klevy. Usá la misma cuenta y el mismo archivo que vinculaste en la PC.');
     if(!response.ok)throw Error('No se pudo leer Vocabulario. Revisá el acceso o elegí la planilla de nuevo.');
     return (await response.json()).values||[];
    }
@@ -176,11 +183,12 @@
   const enabled=!!(connection.clientId&&connection.apiKey&&connection.projectNumber);
   const due=saved.cards.filter(card=>!card.inactive&&card.due<=Date.now());
   const pending=saved.cards.filter(card=>card.pending).length;
-  screen.innerHTML='<h2>Mi vocabulario</h2><p id="pv-status" role="status"></p><p id="pv-count"></p><details id="pv-settings"><summary>Configurar clave de Google Picker</summary><form id="pv-key-form"><label for="pv-key">Clave de navegador restringida</label> <input id="pv-key" type="password" autocomplete="off" spellcheck="false" required> <button type="submit">Guardar clave</button></form></details><button id="pv-sync" disabled></button><button id="pv-change" hidden disabled>Elegir otra planilla</button><section id="pv-practice" class="panel"></section>';
+  screen.innerHTML='<h2>Mi vocabulario</h2><p id="pv-status" role="status"></p><p id="pv-count"></p><details id="pv-settings"><summary>Configurar clave de Google Picker</summary><form id="pv-key-form"><label for="pv-key">Clave de navegador restringida</label> <input id="pv-key" type="password" autocomplete="off" spellcheck="false" required> <button type="submit">Guardar clave</button></form></details><button id="pv-sync" disabled></button><button id="pv-change" hidden disabled>Elegir otra planilla</button><details id="pv-link"><summary>Conectar con el enlace de mi planilla</summary><form id="pv-link-form"><label for="pv-link-url">Enlace de Google Sheets</label> <input id="pv-link-url" type="url" required> <button id="pv-link-submit" type="submit" disabled>Conectar planilla</button></form></details><section id="pv-practice" class="panel"></section>';
   const find=id=>screen.querySelector('#'+id);
   const status=find('pv-status'), syncButton=find('pv-sync'), change=find('pv-change');
-  status.textContent=message||(!enabled?'Guardá la clave de navegador para conectar Google Sheets.':'Cargando conexión con Google…');
-  find('pv-settings').open=!enabled;
+  status.textContent=message||('Cargando conexión con Google…');
+  find('pv-settings').open=false;
+  find('pv-link').open=!saved.file;
   find('pv-key-form').onsubmit=event=>{
    event.preventDefault();
    const value=find('pv-key').value.trim();
@@ -191,11 +199,19 @@
   find('pv-count').textContent=saved.cards.filter(card=>!card.inactive).length+' expresiones guardadas · '+due.length+' para practicar · '+pending+' repasos sin enviar';
   syncButton.textContent=saved.file?'Actualizar desde Google Sheets':'Elegir planilla de Google Sheets';
   change.hidden=!saved.file;
-  if(enabled)prepare().then(()=>{
-   if(!message)status.textContent='';
+  const linkSubmit=find('pv-link-submit');
+  if(connection.clientId)prepare().then(()=>{
+   if(!message)status.textContent=enabled||saved.file?'':'Podés conectar una planilla ya autorizada pegando su enlace.';
    const practicing=practice&&!practice.finished;
-   syncButton.disabled=!!practicing;change.disabled=!!practicing;
+   syncButton.disabled=!!practicing||(!saved.file&&!enabled);change.disabled=!!practicing||!enabled;linkSubmit.disabled=!!practicing;
   }).catch(()=>{status.textContent='No se pudo cargar Google. Volvé a abrir esta sección para reintentar.'});
+  find('pv-link-form').onsubmit=event=>{
+   event.preventDefault();
+   if(linkSubmit.disabled)return;
+   const id=spreadsheetId(find('pv-link-url').value);
+   if(!id){status.textContent='Pegá el enlace completo de tu planilla de Google Sheets.';return;}
+   sync(connection,linkSubmit,status,false,id);
+  };
   syncButton.onclick=()=>sync(connection,syncButton,status,false);
   change.onclick=()=>sync(connection,change,status,true);
   const panel=find('pv-practice');
