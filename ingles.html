@@ -102,11 +102,12 @@ html[data-theme="dark"] :focus-visible{outline:3px solid var(--ux-focus);outline
 <div class="klevy-masthead">
 <header>
 <div><h1 class="klevy-brand"><img src="icons/klevy-192-v1.png" width="40" height="40" alt="">Klevy</h1><small lang="en">A little every day.</small></div>
-<label>Nivel
-<select id="level"><option>B1</option><option>B2</option></select>
-</label>
+
 </header>
 </div>
+<div hidden><label>Nivel principal
+<select id="level"><option>B1</option><option>B2</option></select>
+</label></div>
 <nav>
 <button id="home">Practicar</button>
 <button id="progress">Mi progreso</button>
@@ -475,7 +476,7 @@ if(quick)quick.onclick=()=>openVocabulary(true,true);
 document.querySelector('#today-start').onclick=()=>{if(next==='complete'){explore();top();return}cleanup();actions[next]?.();screen=next==='review'?'daily-question':next;group='today';decorate();top()};goBack('',null);busy=false;mark()}
 function explore(){cleanup();group='explore';parent='explore';page('explore','¿Qué querés practicar?','Elegí una forma de usar tu inglés.',`<div class="simple-menu">${menuButton('explore-context','Situaciones reales','Leer, escuchar y responder en contexto.')}${menuButton('explore-varied','Práctica variada','Completar, corregir, escuchar, escribir y hablar.')}${menuButton('explore-conversation','Conversaciones guiadas','Escuchar, responder y practicar una repregunta.')}</div><details class="simple-details"><summary>Más formas de practicar</summary><div class="simple-menu">${menuButton('explore-route','Ruta de estudio','Entender un tema y llevarlo a la práctica.')}${menuButton('explore-skills','Por habilidad','Gramática, vocabulario, lectura o escucha.')}${menuButton('explore-production','Hablar y escribir','Elegir una actividad de expresión.')}</div></details>`);document.querySelector('#explore-conversation').onclick=()=>open('conversation');document.querySelector('#explore-context').onclick=()=>open('library');document.querySelector('#explore-varied').onclick=()=>open('varied');document.querySelector('#explore-route').onclick=()=>open('course');document.querySelector('#explore-skills').onclick=()=>open('skills');document.querySelector('#explore-production').onclick=()=>open('production');goBack('',null)}
 function openVocabulary(fromToday=false,quick=false){cleanup();group='learning';parent='learning';page('personal-vocabulary','Tarjetas de repaso','', '<div id="personal-vocabulary"></div>');goBack(fromToday?'Hoy':'Mi aprendizaje',fromToday?today:learning);window.klevyVocabulary.open(quick);top()}
-function learning(){cleanup();group='learning';parent='learning';const n=Object.keys(state.notebook||{}).length;page('learning','Tu espacio de aprendizaje','Volvé a lo que guardaste y elegí qué reforzar.',`<div class="simple-menu">${menuButton('learning-notebook','Mi cuaderno',n?`${n} expresiones guardadas para usar y repasar.`:'Tus palabras y expresiones, en un solo lugar.')}${menuButton('learning-progress','Mi progreso','Ver tu práctica y el avance de tu ruta.')}${menuButton('learning-focus','Puntos a reforzar','Retomar los temas con errores pendientes.')}${menuButton('learning-vocabulary','Mi vocabulario','Practicá las expresiones de tu planilla.')}</div>`);document.querySelector('#learning-notebook').onclick=()=>open('notebook');document.querySelector('#learning-progress').onclick=stats;document.querySelector('#learning-focus').onclick=focus;document.querySelector('#learning-vocabulary').onclick=()=>openVocabulary();goBack('',null)}
+function learning(){cleanup();group='learning';parent='learning';const n=Object.keys(state.notebook||{}).length;page('learning','Tu espacio de aprendizaje','Volvé a lo que guardaste y elegí qué reforzar.',`<section class="panel"><div id="learning-level"></div><p class="simple-note">Este nivel guía tu práctica de Hoy.</p></section><div class="simple-menu">${menuButton('learning-notebook','Mi cuaderno',n?`${n} expresiones guardadas para usar y repasar.`:'Tus palabras y expresiones, en un solo lugar.')}${menuButton('learning-progress','Mi progreso','Ver tu práctica y el avance de tu ruta.')}${menuButton('learning-focus','Puntos a reforzar','Retomar los temas con errores pendientes.')}${menuButton('learning-vocabulary','Mi vocabulario','Practicá las expresiones de tu planilla.')}</div>`);document.querySelector('#learning-level').append(level.closest('label'));document.querySelector('#learning-notebook').onclick=()=>open('notebook');document.querySelector('#learning-progress').onclick=stats;document.querySelector('#learning-focus').onclick=focus;document.querySelector('#learning-vocabulary').onclick=()=>openVocabulary();goBack('',null)}
 function open(name){cleanup();screen=name;parent=group==='learning'?'learning':'explore';
 if(name==='listening'){group='explore';window.klevyListening.hub()}
 if(name==='conversation'){group='explore';window.klevyConversations.hub()}
