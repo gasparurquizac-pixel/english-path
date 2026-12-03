@@ -247,8 +247,48 @@
    const drawing=document.createElement('span');
    drawing.setAttribute('aria-hidden','true');
    drawing.style.cssText='font:46px Georgia,serif;line-height:1;color:#bde5cb;filter:grayscale(1)';
-   drawing.textContent=identity(entry.term)==='shared'?'◁▣▷':illustrations.get(identity(entry.term))||'';
-   if(drawing.textContent)tile.append(drawing);
+   drawing.textContent=illustrations.get(identity(entry.term))||'';
+   if(identity(entry.term)==='shared'){
+    const sketch=document.createElement('canvas');
+    sketch.width=240;
+    sketch.height=160;
+    sketch.style.cssText='width:120px;height:80px';
+    sketch.setAttribute('aria-hidden','true');
+    const pen=sketch.getContext('2d');
+    if(pen){
+     pen.scale(2,2);
+     pen.strokeStyle='#e7efd9';
+     pen.lineWidth=2.2;
+     pen.lineCap='round';
+     pen.lineJoin='round';
+     for(const x of [23,97]){
+      pen.save();
+      pen.translate(x,0);
+      pen.scale(x===23?1:-1,1);
+      pen.beginPath();
+      pen.arc(0,19,10,0,Math.PI*2);
+      pen.moveTo(-14,66);
+      pen.quadraticCurveTo(-14,34,0,34);
+      pen.quadraticCurveTo(8,34,13,49);
+      pen.lineTo(24,54);
+      pen.moveTo(11,66);
+      pen.lineTo(8,53);
+      pen.stroke();
+      pen.restore();
+     }
+     pen.beginPath();
+     pen.moveTo(60,50);
+     pen.quadraticCurveTo(51,44,43,46);
+     pen.lineTo(46,62);
+     pen.quadraticCurveTo(53,61,60,66);
+     pen.quadraticCurveTo(67,61,74,62);
+     pen.lineTo(77,46);
+     pen.quadraticCurveTo(69,44,60,50);
+     pen.lineTo(60,66);
+     pen.stroke();
+    }
+    tile.append(sketch);
+   }else if(drawing.textContent)tile.append(drawing);
    tile.append(entry.term);
    tile.onclick=()=>{
     caption.textContent=entry.term+' · '+entry.translation+(entry.example?' · '+entry.example:'');
