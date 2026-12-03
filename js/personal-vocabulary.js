@@ -374,6 +374,7 @@
       }:item);
       const results=[...practice.results,{term:current.term,recalled}];
       saveSession({...practice,attempt:'',results,finished:results.length>=practice.cards.length},false,cards);
+      if(practice.finished)window.klevyPracticeDays?.record();
       draw(practice.finished?'Sesión guardada en Klevy.':'');
       root.querySelector('#pv-prompt')?.focus();
      }catch{status.textContent='No se pudo guardar el repaso en este navegador.'}
