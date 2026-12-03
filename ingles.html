@@ -96,6 +96,26 @@ html[data-theme="dark"] :focus-visible{outline:3px solid var(--ux-focus);outline
  .today-layout{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
 }
 </style>
+<style>
+main .explore-cards,main .learning-cards{display:grid;gap:12px}
+main .explore-cards button,main .learning-cards button{border-radius:18px;padding:17px;min-width:0}
+main .explore-cards button{min-height:116px;background:rgba(102,176,144,.10)}
+main .explore-cards button::before{display:block;font-size:1.3rem;line-height:1;margin-bottom:10px;color:inherit}
+#explore-context::before{content:"◉" / ""}
+#explore-varied::before{content:"✦" / ""}
+#explore-conversation::before{content:"…​" / ""}
+main #learning-vocabulary{background:rgba(102,176,144,.16)}
+.learning-setting{margin-top:18px;padding:12px 0;border-top:1px solid rgba(118,151,137,.45);display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap}
+.learning-setting .simple-note{margin:0}
+.today-steps{list-style:none;padding:0;margin:0 0 16px;display:flex;gap:6px;flex-wrap:wrap}
+.today-steps li{padding:5px 9px;border:1px solid rgba(118,151,137,.65);border-radius:999px;font-size:.875rem}
+.today-steps .step-complete{background:rgba(102,176,144,.22)}
+.step-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(min-width:900px){
+ main .explore-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+ main .learning-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+</style>
 </head>
 <body>
 <main>
@@ -452,8 +472,7 @@ const messages={review:['Retomá lo aprendido',`${answered?`${answered} de ${pla
 const vocabResume=window.klevyVocabulary?.resume();
 page('today','Tu práctica de hoy','',`<div class="today-layout">
  <div class="simple-today">
-  <small>${done} de 3 pasos realizados</small>
-  <progress class="today-progress" value="${done}" max="3" aria-label="Progreso del plan de hoy"></progress>
+  <ul class="today-steps" aria-label="Progreso de hoy">${[['Repasar',answered===plan.items.length],['Hablar',plan.speakingDone],['Escribir',plan.writingDone]].map(([name,complete])=>`<li class="${complete?'step-complete':''}"><span aria-hidden="true">${complete?'✓':'○'}</span> ${name}<span class="step-status"> · ${complete?'Completo':'Pendiente'}</span></li>`).join('')}</ul>
   <h3>${title}</h3><p>${E(text)}</p>
   <button class="primary simple-main" id="today-start">${label}</button>
  </div>
@@ -474,9 +493,9 @@ document.querySelector('#today-corrections').onclick=()=>{
 const quick=document.querySelector('#today-vocab-quick');
 if(quick)quick.onclick=()=>openVocabulary(true,true);
 document.querySelector('#today-start').onclick=()=>{if(next==='complete'){explore();top();return}cleanup();actions[next]?.();screen=next==='review'?'daily-question':next;group='today';decorate();top()};goBack('',null);busy=false;mark()}
-function explore(){cleanup();group='explore';parent='explore';page('explore','¿Qué querés practicar?','Elegí una forma de usar tu inglés.',`<div class="simple-menu">${menuButton('explore-context','Situaciones reales','Leer, escuchar y responder en contexto.')}${menuButton('explore-varied','Práctica variada','Completar, corregir, escuchar, escribir y hablar.')}${menuButton('explore-conversation','Conversaciones guiadas','Escuchar, responder y practicar una repregunta.')}</div><details class="simple-details"><summary>Más formas de practicar</summary><div class="simple-menu">${menuButton('explore-route','Ruta de estudio','Entender un tema y llevarlo a la práctica.')}${menuButton('explore-skills','Por habilidad','Gramática, vocabulario, lectura o escucha.')}${menuButton('explore-production','Hablar y escribir','Elegir una actividad de expresión.')}</div></details>`);document.querySelector('#explore-conversation').onclick=()=>open('conversation');document.querySelector('#explore-context').onclick=()=>open('library');document.querySelector('#explore-varied').onclick=()=>open('varied');document.querySelector('#explore-route').onclick=()=>open('course');document.querySelector('#explore-skills').onclick=()=>open('skills');document.querySelector('#explore-production').onclick=()=>open('production');goBack('',null)}
+function explore(){cleanup();group='explore';parent='explore';page('explore','¿Qué querés practicar?','Elegí una forma de usar tu inglés.',`<div class="simple-menu explore-cards">${menuButton('explore-context','Situaciones reales','Leer, escuchar y responder en contexto.')}${menuButton('explore-varied','Práctica variada','Completar, corregir, escuchar, escribir y hablar.')}${menuButton('explore-conversation','Conversaciones guiadas','Escuchar, responder y practicar una repregunta.')}</div><details class="simple-details"><summary>Más formas de practicar</summary><div class="simple-menu">${menuButton('explore-route','Ruta de estudio','Entender un tema y llevarlo a la práctica.')}${menuButton('explore-skills','Por habilidad','Gramática, vocabulario, lectura o escucha.')}${menuButton('explore-production','Hablar y escribir','Elegir una actividad de expresión.')}</div></details>`);document.querySelector('#explore-conversation').onclick=()=>open('conversation');document.querySelector('#explore-context').onclick=()=>open('library');document.querySelector('#explore-varied').onclick=()=>open('varied');document.querySelector('#explore-route').onclick=()=>open('course');document.querySelector('#explore-skills').onclick=()=>open('skills');document.querySelector('#explore-production').onclick=()=>open('production');goBack('',null)}
 function openVocabulary(fromToday=false,quick=false){cleanup();group='learning';parent='learning';page('personal-vocabulary','Tarjetas de repaso','', '<div id="personal-vocabulary"></div>');goBack(fromToday?'Hoy':'Mi aprendizaje',fromToday?today:learning);window.klevyVocabulary.open(quick);top()}
-function learning(){cleanup();group='learning';parent='learning';const n=Object.keys(state.notebook||{}).length;page('learning','Tu espacio de aprendizaje','Volvé a lo que guardaste y elegí qué reforzar.',`<section class="panel"><div id="learning-level"></div><p class="simple-note">Este nivel guía tu práctica de Hoy.</p></section><div class="simple-menu">${menuButton('learning-notebook','Mi cuaderno',n?`${n} expresiones guardadas para usar y repasar.`:'Tus palabras y expresiones, en un solo lugar.')}${menuButton('learning-progress','Mi progreso','Ver tu práctica y el avance de tu ruta.')}${menuButton('learning-focus','Puntos a reforzar','Retomar los temas con errores pendientes.')}${menuButton('learning-vocabulary','Mi vocabulario','Practicá las expresiones de tu planilla.')}</div>`);document.querySelector('#learning-level').append(level.closest('label'));document.querySelector('#learning-notebook').onclick=()=>open('notebook');document.querySelector('#learning-progress').onclick=stats;document.querySelector('#learning-focus').onclick=focus;document.querySelector('#learning-vocabulary').onclick=()=>openVocabulary();goBack('',null)}
+function learning(){cleanup();group='learning';parent='learning';const n=Object.keys(state.notebook||{}).length;page('learning','Tu espacio de aprendizaje','Volvé a lo que guardaste y elegí qué reforzar.',`<div class="simple-menu learning-cards">${menuButton('learning-vocabulary','Mi vocabulario','Practicá las expresiones de tu planilla.')}${menuButton('learning-notebook','Mi cuaderno',n?`${n} expresiones guardadas para usar y repasar.`:'Tus palabras y expresiones, en un solo lugar.')}${menuButton('learning-progress','Mi progreso','Ver tu práctica y el avance de tu ruta.')}${menuButton('learning-focus','Puntos a reforzar','Retomar los temas con errores pendientes.')}</div><section class="learning-setting"><div id="learning-level"></div><p class="simple-note">Este nivel guía tu práctica de Hoy.</p></section>`);document.querySelector('#learning-level').append(level.closest('label'));document.querySelector('#learning-notebook').onclick=()=>open('notebook');document.querySelector('#learning-progress').onclick=stats;document.querySelector('#learning-focus').onclick=focus;document.querySelector('#learning-vocabulary').onclick=()=>openVocabulary();goBack('',null)}
 function open(name){cleanup();screen=name;parent=group==='learning'?'learning':'explore';
 if(name==='listening'){group='explore';window.klevyListening.hub()}
 if(name==='conversation'){group='explore';window.klevyConversations.hub()}
