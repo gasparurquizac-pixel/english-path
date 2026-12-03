@@ -79,15 +79,34 @@ html[data-theme="dark"] :focus-visible{outline:3px solid var(--ux-focus);outline
 <style>.natural-end-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.natural-end-actions button{margin:0!important}.natural-answered{margin-bottom:18px}.natural #natural-feedback>.feedback{margin-top:8px}.natural #natural-continue{margin-top:14px}</style>
 <style>.natural-library-tabs{display:flex;gap:10px;margin:20px 0 12px}.natural-library-tabs button{flex:1;min-height:48px;font-size:15px}@media(max-width:400px){.natural-library-tabs button{font-size:13px;padding:12px 6px}}</style>
 <style>.study-top>.study-note.study-revision{display:block;font-size:14px;line-height:1.7}</style>
+<style>
+.klevy-masthead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
+.klevy-masthead header{flex:1;min-width:min(100%,240px)}
+.klevy-masthead #reading-tools{margin:0}
+.today-layout{display:grid;gap:18px;align-items:start}
+.today-layout .simple-today{margin:0}
+.today-progress{display:block;width:100%;height:7px;margin:10px 0 18px;accent-color:#448767}
+.today-shortcuts{display:grid;gap:10px}
+.today-shortcut{display:grid;gap:5px;width:100%;padding:14px 16px;text-align:left;border-radius:12px}
+.today-shortcut strong{font-size:1rem}
+.today-shortcut span{font-size:.875rem;line-height:1.45}
+.today-shortcut:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media(min-width:900px){
+ main:has([data-simple-screen="today"]){max-width:1080px}
+ .today-layout{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+}
+</style>
 </head>
 <body>
 <main>
+<div class="klevy-masthead">
 <header>
 <div><h1 class="klevy-brand"><img src="icons/klevy-192-v1.png" width="40" height="40" alt="">Klevy</h1><small lang="en">A little every day.</small></div>
 <label>Nivel
 <select id="level"><option>B1</option><option>B2</option></select>
 </label>
 </header>
+</div>
 <nav>
 <button id="home">Practicar</button>
 <button id="progress">Mi progreso</button>
@@ -428,9 +447,20 @@ function menuButton(id,title,subtitle){return `<button class="simple-choice" id=
 function today(){busy=true;cleanup();group='today';oldDaily();const plan=window.klevyDaily.getPlan(),answered=plan.items.filter(x=>plan.answers[x.type+':'+x.index]).length;
 const actions={review:document.querySelector('#daily-start')?.onclick,speaking:document.querySelector('#daily-speaking')?.onclick,writing:document.querySelector('#daily-writing')?.onclick};
 const done=Number(answered===plan.items.length)+Number(plan.speakingDone)+Number(plan.writingDone),next=answered<plan.items.length?'review':!plan.speakingDone?'speaking':!plan.writingDone?'writing':'complete';
-const messages={review:['Retomá lo aprendido',`${answered?`${answered} de ${plan.items.length} preguntas respondidas. `:''}Una sesión breve de preguntas de tu ruta y repasos pendientes.`,answered?'Continuar repaso':'Empezar repaso'],speaking:['Una respuesta en voz alta','Prepará tus ideas, respondé y escuchate. Elegí una cosa para mejorar.','Empezar práctica oral'],writing:['Dale forma a una idea','Escribí o retomá un borrador. Después revisalo con una guía.','Ir a mi texto'],complete:['Por hoy, objetivo cumplido','Terminaste la propuesta de hoy. Podés descansar o elegir otra actividad.','Explorar actividades']};const [title,text,label]=messages[next];
+const messages={review:['Retomá lo aprendido',`${answered?`${answered} de ${plan.items.length} preguntas respondidas. `:''}Una sesión breve de preguntas de tu ruta y repasos pendientes.`,answered?'Continuar mi ruta':'Practicar mi ruta'],speaking:['Una respuesta en voz alta','Prepará tus ideas, respondé y escuchate. Elegí una cosa para mejorar.','Empezar práctica oral'],writing:['Dale forma a una idea','Escribí o retomá un borrador. Después revisalo con una guía.','Ir a mi texto'],complete:['Por hoy, objetivo cumplido','Terminaste la propuesta de hoy. Podés descansar o elegir otra actividad.','Explorar actividades']};const [title,text,label]=messages[next];
 const vocabResume=window.klevyVocabulary?.resume();
-page('today',done===3?'Bien hecho.':'Un paso a la vez.','No hace falta hacer todo ahora.',`<div class="simple-today"><small>${done} de 3 pasos realizados hoy</small><h3>${title}</h3><p>${E(text)}</p><button class="primary simple-main" id="today-start">${label} →</button></div>${vocabResume?`<button id="today-vocab-resume" type="button">Continuar repaso de vocabulario · tarjeta ${vocabResume.position} de ${vocabResume.total}</button>`:window.klevyVocabulary?'<button id="today-vocab-quick" type="button">Repaso de hoy · hasta 5 palabras</button>':'' }<button id="today-corrections" type="button">Mis errores frecuentes</button><details class="simple-details"><summary>Ver mi plan de hoy</summary>${state.daily.archivedPlans?.[plan.date+":"+state.level+":v1"]?'<p class="simple-note">El plan se actualizó con preguntas revisadas. Tu propuesta anterior y sus respuestas se conservan en el historial.</p>':""}<ol class="simple-plan"><li>${answered===plan.items.length?'✓ ':''}Repasar preguntas · ${answered}/${plan.items.length}</li><li>${plan.speakingDone?'✓ ':''}Practicar una respuesta oral</li><li>${plan.writingDone?'✓ ':''}Escribir y revisar</li></ol><p class="simple-note">Se guarda en este navegador. Podés hacer una parte y seguir después.</p></details>`);
+page('today','Tu práctica de hoy','',`<div class="today-layout">
+ <div class="simple-today">
+  <small>${done} de 3 pasos realizados</small>
+  <progress class="today-progress" value="${done}" max="3" aria-label="Progreso del plan de hoy"></progress>
+  <h3>${title}</h3><p>${E(text)}</p>
+  <button class="primary simple-main" id="today-start">${label}</button>
+ </div>
+ <div class="today-shortcuts">
+  ${vocabResume?`<button class="today-shortcut" id="today-vocab-resume" type="button"><strong>Continuar vocabulario</strong><span>Tarjeta ${vocabResume.position} de ${vocabResume.total}</span></button>`:window.klevyVocabulary?'<button class="today-shortcut" id="today-vocab-quick" type="button"><strong>Repasar vocabulario</strong><span>Hasta 5 expresiones de tu planilla</span></button>':''}
+  <button class="today-shortcut" id="today-corrections" type="button"><strong>Mis errores frecuentes</strong><span>Practicá las frases que corregiste</span></button>
+ </div>
+</div><details class="simple-details"><summary>Ver mi plan de hoy</summary>${state.daily.archivedPlans?.[plan.date+":"+state.level+":v1"]?'<p class="simple-note">El plan se actualizó con preguntas revisadas. Tu propuesta anterior y sus respuestas se conservan en el historial.</p>':""}<ol class="simple-plan"><li>${answered===plan.items.length?'✓ ':''}Repasar preguntas · ${answered}/${plan.items.length}</li><li>${plan.speakingDone?'✓ ':''}Practicar una respuesta oral</li><li>${plan.writingDone?'✓ ':''}Escribir y revisar</li></ol><p class="simple-note">Se guarda en este navegador. Podés hacer una parte y seguir después.</p></details>`);
 if(vocabResume)document.querySelector('#today-vocab-resume').onclick=()=>openVocabulary(true);
 document.querySelector('#today-corrections').onclick=()=>{
  cleanup();
