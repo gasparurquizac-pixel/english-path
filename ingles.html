@@ -133,8 +133,9 @@ body,body button,body input,body select,body textarea,body dialog{
 .simple-page h3,.simple-menu strong,.today-shortcut strong{font-weight:800}
 </style>
 <style>
-.practice-week{margin:12px 0 0}
-.practice-week summary{width:fit-content;padding:8px 0;cursor:pointer;font-size:.875rem}
+.practice-week{margin:8px 0 0;border-top:1px solid rgba(118,151,137,.28)}
+.practice-week summary{padding:10px 0;cursor:pointer;font-size:.875rem}
+.practice-count{float:right;font-variant-numeric:tabular-nums;padding:0 4px}
 .practice-week ul{list-style:none;padding:0;margin:8px 0 0;display:flex;gap:6px;flex-wrap:wrap}
 .practice-week li{font-size:.875rem;border-radius:8px;padding:5px 8px;background:rgba(118,151,137,.12)}
 .practice-week .practiced{background:rgba(102,176,144,.32);font-weight:800}
@@ -299,7 +300,7 @@ const level=document.querySelector("#level");
    const label=date.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'});
    return '<li class="'+(practiced?'practiced':'')+'"'+(dateKey(date)===dateKey(now)?' aria-current="date"':'')+'><span class="step-status">'+label+(practiced?', con práctica':', sin práctica registrada')+'</span><span aria-hidden="true">'+date.toLocaleDateString('es-AR',{weekday:'short'})+' '+date.getDate()+(practiced?' ✓':'')+'</span></li>';
   }).join('');
-  return '<details class="practice-week"><summary>Días de práctica · '+count+' de 7</summary><ul>'+items+'</ul></details>';
+  return '<details class="practice-week"><summary>Días de práctica <span class="practice-count" aria-label="'+count+' de los últimos 7 días">'+count+'/7</span></summary><ul>'+items+'</ul></details>';
  }
  window.klevyPracticeDays={record,week};
  window.addEventListener('klevy:productive-completed',record);
