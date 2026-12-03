@@ -441,9 +441,22 @@
    },true);
   }else{
    if(practice.attempt)element('p','Tu respuesta: '+practice.attempt,'en');
-   const answer=element('p',gap||reverse?current.term:current.translation,gap||reverse?'en':'es');
+   const answer=element('div','');
+   answer.className='pv-expected';
+   const label=document.createElement('span');
+   label.textContent='Respuesta esperada';
+   const solution=document.createElement('strong');
+   solution.lang=gap||reverse?'en':'es';
+   solution.textContent=gap||reverse?current.term:current.translation;
+   answer.append(label,solution);
    answer.id='pv-answer';answer.tabIndex=-1;
-   if(current.example)element('p',current.example,'en');
+   if(current.example){
+    const example=element('p','Ejemplo: ');
+    const phrase=document.createElement('span');
+    phrase.lang='en';
+    phrase.textContent=current.example;
+    example.append(phrase);
+   }
    for(const [label,delay,recalled] of [['Me costó',3600000,false],['La recordé',86400000*3,true]]){
     action(label,()=>{
      if(busy)return;
