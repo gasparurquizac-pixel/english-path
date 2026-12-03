@@ -210,6 +210,30 @@ main [data-simple-screen="today"] .simple-details>summary::before{content:"▤" 
 .weekly-dots i{width:8px;height:8px;border-radius:50%;background:var(--progress-track)}
 .weekly-dots .filled{background:var(--progress-fill)}
 </style>
+<style>
+main .simple-page .panel,main .simple-page .simple-menu button{
+ border:0;border-radius:22px;background:var(--lifted);box-shadow:var(--layer-shadow)
+}
+main .simple-page .panel .panel{box-shadow:none}
+main .simple-page details:is(.simple-details,#pv-chalkboard,#pv-sheet-config){
+ border:0;border-radius:22px;background:var(--lifted);box-shadow:var(--layer-shadow);padding:0 16px
+}
+main .simple-page details[open]:is(.simple-details,#pv-chalkboard,#pv-sheet-config){padding-bottom:14px}
+main .simple-page details:is(.simple-details,#pv-chalkboard,#pv-sheet-config)>summary{
+ display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 0;list-style:none;cursor:pointer
+}
+main .simple-page details>summary::-webkit-details-marker{display:none}
+main .simple-page details:is(.simple-details,#pv-chalkboard,#pv-sheet-config)>summary::before{
+ content:"▤" / "";color:var(--progress-fill);font-size:1.15rem
+}
+main .simple-page #pv-chalkboard>summary::before{content:"✎" / ""}
+main .simple-page #pv-sheet-config>summary::before{content:"⚙" / ""}
+main .simple-page details:is(.simple-details,#pv-chalkboard,#pv-sheet-config)>summary::after{
+ content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;
+ transform:rotate(45deg);margin-inline-start:auto;flex:none
+}
+main .simple-page details[open]:is(.simple-details,#pv-chalkboard,#pv-sheet-config)>summary::after{transform:rotate(225deg)}
+</style>
 </head>
 <body>
 <div class="klevy-growth" aria-hidden="true"><i hidden style="--leaf-height:15%;--leaf-turn:42deg;--leaf-side:right"></i><i hidden style="--leaf-height:25%;--leaf-turn:-42deg;--leaf-side:left"></i><i hidden style="--leaf-height:35%;--leaf-turn:42deg;--leaf-side:right"></i><i hidden style="--leaf-height:45%;--leaf-turn:-42deg;--leaf-side:left"></i><i hidden style="--leaf-height:55%;--leaf-turn:42deg;--leaf-side:right"></i><i hidden style="--leaf-height:65%;--leaf-turn:-42deg;--leaf-side:left"></i><i hidden style="--leaf-height:75%;--leaf-turn:42deg;--leaf-side:right"></i><i hidden style="--leaf-height:85%;--leaf-turn:-42deg;--leaf-side:left"></i></div>
