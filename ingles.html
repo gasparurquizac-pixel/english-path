@@ -156,6 +156,10 @@ body,body button,body input,body select,body textarea,body dialog{
 .pv-chalk-wall details{padding:10px;border:1px dashed #9fb7a2;border-radius:8px;overflow-wrap:anywhere}
 .pv-chalk-wall p{margin:8px 0 0}
 </style>
+<style>
+#pv-practice input[type="text"]{display:block;width:100%;max-width:36rem;min-height:46px;margin:0 0 12px;padding:10px 14px;border:1px solid #708c80;border-radius:12px;background:transparent;color:inherit;font:inherit}
+#pv-practice input[type="text"]:focus-visible{outline:2px solid #70aa8d;outline-offset:2px}
+</style>
 </head>
 <body>
 <main>
@@ -523,7 +527,7 @@ window.addEventListener("pagehide",stopVoice);
 <script src="js/varied-tasks.js"></script>
 <script src="js/varied-practice.js"></script>
 
-<script src="js/personal-vocabulary.js?v=13"></script>
+<script src="js/personal-vocabulary.js?v=14"></script>
 <script>
 (()=>{
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
