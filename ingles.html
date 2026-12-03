@@ -166,16 +166,18 @@ body,body button,body input,body select,body textarea,body dialog{
 .pv-expected strong{font-size:1.5rem;overflow-wrap:anywhere}
 </style>
 <style>
-#today-vocab-scene{margin:0 0 16px;padding:8px 12px;border-radius:14px;background:#243f36;color:#f4f2da}
+#today-vocab-scene{margin:0 0 16px;padding:8px 12px;border-radius:14px;background:transparent;color:#356551}
+html[data-theme="dark"] #today-vocab-scene{color:#bde5cb}
+html:not([data-theme="dark"]) #today-vocab-scene canvas{filter:brightness(.43)}
 .vocab-scene .pv-chalk-wall{margin:0;padding:0;background:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 .vocab-scene canvas{max-width:100%;height:auto!important}
 .vocab-scene p{margin:0;font-size:.875rem;overflow-wrap:anywhere}
 .vocab-scene p:not(:empty){padding:8px 4px}
-@media(max-width:600px){.vocab-scene .pv-chalk-wall{grid-template-columns:minmax(0,1fr)}.vocab-scene button:not(:first-child){display:none}}
+@media(max-width:700px){.vocab-scene .pv-chalk-wall{grid-template-columns:minmax(0,1fr)}.vocab-scene button:not(:first-child){display:none}}
 @media(min-width:1450px){
- #today-vocab-scene{position:absolute;top:310px;left:calc(50% + 550px);width:min(180px,calc(50% - 560px));background:transparent}
- .vocab-scene .pv-chalk-wall{grid-template-columns:minmax(0,1fr);background:#243f36;padding:8px}
- .vocab-scene p:not(:empty){background:#243f36;border-radius:8px}
+ #today-vocab-scene{position:absolute;top:180px;left:calc(50% + 550px);width:min(180px,calc(50% - 560px));background:transparent}
+ .vocab-scene .pv-chalk-wall{grid-template-columns:minmax(0,1fr);background:none;padding:0;gap:18px}
+ .vocab-scene p:not(:empty){background:transparent;border-radius:8px}
 }
 </style>
 </head>
@@ -545,7 +547,7 @@ window.addEventListener("pagehide",stopVoice);
 <script src="js/varied-tasks.js"></script>
 <script src="js/varied-practice.js"></script>
 
-<script src="js/personal-vocabulary.js?v=16"></script>
+<script src="js/personal-vocabulary.js?v=17"></script>
 <script>
 (()=>{
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
