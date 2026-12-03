@@ -94,10 +94,10 @@
   return {cards,mode:session.mode,results:session.results,
    attempt:typeof session.attempt==='string'?session.attempt:'',finished:!!session.finished||session.results.length===cards.length,revealed:!!session.revealed};
  }
- function saveSession(session,isRevealed,cards=saved.cards){
+ function saveSession(session,isRevealed,cards=saved.cards,board=saved.board){
   const serial=session?{ids:session.cards.map(card=>card.id),mode:session.mode,
    results:session.results,attempt:session.attempt,finished:session.finished,revealed:isRevealed}:null;
-  write({...saved,cards,session:serial});
+  write({...saved,cards,board,session:serial});
   practice=session;
   revealed=isRevealed;
  }
@@ -222,6 +222,39 @@
    }
   });
  }
+ function chalkboard(container){
+  const entries=Object.values(saved.board||{});
+  const summary=document.createElement('summary');
+  summary.textContent='Mi pizarrón · '+entries.length;
+  container.append(summary);
+  const wall=document.createElement('div');
+  wall.className='pv-chalk-wall';
+  container.append(wall);
+  if(!entries.length){wall.textContent='Las expresiones que marques como «La recordé» se quedan acá.';return;}
+  const illustrations=new Map([
+   ['umbrella','☂'],['puddle','💧'],['sun','☀'],['moon','☾'],['star','☆'],
+   ['cloud','☁'],['tree','🌳'],['book','📖'],['coffee','☕'],['bicycle','🚲'],
+   ['key','🔑'],['house','⌂'],['apple','🍎'],['cat','🐈'],['dog','🐕']
+  ]);
+  for(const entry of entries.reverse()){
+   const tile=document.createElement('details');
+   const title=document.createElement('summary');
+   const icon=illustrations.get(identity(entry.term));
+   title.lang='en';
+   title.textContent=(icon?icon+'  ':'')+entry.term;
+   tile.append(title);
+   const meaning=document.createElement('p');
+   meaning.textContent=entry.translation;
+   tile.append(meaning);
+   if(entry.example){
+    const example=document.createElement('p');
+    example.lang='en';
+    example.textContent=entry.example;
+    tile.append(example);
+   }
+   wall.append(tile);
+  }
+ }
  function draw(message='',quick=false){
   screen=root.querySelector('#personal-vocabulary');
   if(!screen)return;
@@ -236,7 +269,7 @@
   const enabled=!!(connection.clientId&&connection.apiKey&&connection.projectNumber);
   const due=saved.cards.filter(card=>!card.inactive&&card.due<=Date.now());
   const pending=saved.cards.filter(card=>card.pending).length;
-  screen.innerHTML='<p id="pv-status" role="status"></p><p id="pv-count"></p><section id="pv-search" class="panel" hidden><label for="pv-search-input"><strong>Buscar en mi vocabulario</strong></label><input id="pv-search-input" type="search" placeholder="Palabra o frase en inglés o español" style="display:block;width:100%;margin-top:8px;font-size:1rem"><div role="status"></div><ul></ul></section><section id="pv-practice" class="panel"></section><div class="pv-sheet-tools"><button id="pv-sync" disabled></button><details id="pv-sheet-config"><summary>Configurar planilla</summary><details id="pv-settings"><summary>Configurar clave de Google Picker</summary><form id="pv-key-form"><label for="pv-key">Clave de navegador restringida</label> <input id="pv-key" type="password" autocomplete="off" spellcheck="false" required> <button type="submit">Guardar clave</button></form></details><button id="pv-change" hidden disabled>Elegir otra planilla</button><details id="pv-link"><summary>Conectar con el enlace de mi planilla</summary><form id="pv-link-form"><label for="pv-link-url">Enlace de Google Sheets</label> <input id="pv-link-url" type="url" required> <button id="pv-link-submit" type="submit" disabled>Conectar planilla</button></form></details></details></div>';
+  screen.innerHTML='<p id="pv-status" role="status"></p><p id="pv-count"></p><section id="pv-search" class="panel" hidden><label for="pv-search-input"><strong>Buscar en mi vocabulario</strong></label><input id="pv-search-input" type="search" placeholder="Palabra o frase en inglés o español" style="display:block;width:100%;margin-top:8px;font-size:1rem"><div role="status"></div><ul></ul></section><section id="pv-practice" class="panel"></section><details id="pv-chalkboard" class="panel"></details><div class="pv-sheet-tools"><button id="pv-sync" disabled></button><details id="pv-sheet-config"><summary>Configurar planilla</summary><details id="pv-settings"><summary>Configurar clave de Google Picker</summary><form id="pv-key-form"><label for="pv-key">Clave de navegador restringida</label> <input id="pv-key" type="password" autocomplete="off" spellcheck="false" required> <button type="submit">Guardar clave</button></form></details><button id="pv-change" hidden disabled>Elegir otra planilla</button><details id="pv-link"><summary>Conectar con el enlace de mi planilla</summary><form id="pv-link-form"><label for="pv-link-url">Enlace de Google Sheets</label> <input id="pv-link-url" type="url" required> <button id="pv-link-submit" type="submit" disabled>Conectar planilla</button></form></details></details></div>';
   const find=id=>screen.querySelector('#'+id);
   const status=find('pv-status'), syncButton=find('pv-sync'), change=find('pv-change');
   status.textContent=message||('Cargando conexión con Google…');
@@ -272,6 +305,7 @@
   search.hidden=!!(practice&&!practice.finished)||!saved.cards.some(card=>!card.inactive);
   if(!search.hidden)mountSearch(search);
   const panel=find('pv-practice');
+  chalkboard(find('pv-chalkboard'));
   function element(tag,value,lang){
    const el=document.createElement(tag);
    el.textContent=value;
@@ -326,6 +360,11 @@
      const item=document.createElement('li');item.lang='en';item.textContent=term;list.append(item);
     }
    }
+   action('Ver mi pizarrón',()=>{
+    const board=find('pv-chalkboard');
+    board.open=true;
+    board.querySelector('summary').focus();
+   });
    if(pending)element('p','Usá Actualizar desde Google Sheets para enviar los repasos guardados.');
    action('Volver a mis tarjetas',()=>{
     try{saveSession(null,false);draw()}
@@ -373,7 +412,9 @@
         after:[recalled?'✅ La sé':'🔁 Repasar',sheetDate(due)]}
       }:item);
       const results=[...practice.results,{term:current.term,recalled}];
-      saveSession({...practice,attempt:'',results,finished:results.length>=practice.cards.length},false,cards);
+      saveSession({...practice,attempt:'',results,finished:results.length>=practice.cards.length},false,cards,recalled?{
+       ...saved.board,[current.id]:{term:current.term,translation:current.translation,example:current.example}
+      }:saved.board);
       if(practice.finished)window.klevyPracticeDays?.record();
       draw(practice.finished?'Sesión guardada en Klevy.':'');
       root.querySelector('#pv-prompt')?.focus();
