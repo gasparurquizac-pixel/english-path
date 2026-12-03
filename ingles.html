@@ -137,8 +137,10 @@ body,body button,body input,body select,body textarea,body dialog{
 .practice-week summary{padding:10px 0;cursor:pointer;font-size:.875rem}
 .practice-count{float:right;font-variant-numeric:tabular-nums;padding:0 4px}
 .practice-week ul{list-style:none;padding:0;margin:8px 0 0;display:flex;gap:6px;flex-wrap:wrap}
-.practice-week li{font-size:.875rem;border-radius:8px;padding:5px 8px;background:rgba(118,151,137,.12)}
+.practice-week li button{min-height:44px;font-size:.875rem;border-radius:8px;padding:5px 8px;background:rgba(118,151,137,.12)}
 .practice-week .practiced{background:rgba(102,176,144,.32);font-weight:800}
+.practice-detail{margin:8px 0 0;font-size:.875rem}
+.practice-week [aria-pressed="true"]{box-shadow:inset 0 0 0 2px currentColor}
 .practice-week [aria-current="date"]{outline:1px solid currentColor}
 </style>
 </head>
@@ -298,9 +300,10 @@ const level=document.querySelector("#level");
   const items=dates.map(date=>{
    const practiced=days.has(dateKey(date));
    const label=date.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'});
-   return '<li class="'+(practiced?'practiced':'')+'"'+(dateKey(date)===dateKey(now)?' aria-current="date"':'')+'><span class="step-status">'+label+(practiced?', con práctica':', sin práctica registrada')+'</span><span aria-hidden="true">'+date.toLocaleDateString('es-AR',{weekday:'short'})+' '+date.getDate()+(practiced?' ✓':'')+'</span></li>';
+   const detail=label+(practiced?' · Práctica registrada':' · Sin práctica registrada');
+   return '<li><button type="button" class="'+(practiced?'practiced':'')+'" aria-pressed="false"'+(dateKey(date)===dateKey(now)?' aria-current="date"':'')+' aria-label="'+detail+'">'+date.toLocaleDateString('es-AR',{weekday:'short'})+' '+date.getDate()+(practiced?' ✓':'')+'</button></li>';
   }).join('');
-  return '<details class="practice-week"><summary>Días de práctica <span class="practice-count" aria-label="'+count+' de los últimos 7 días">'+count+'/7</span></summary><ul>'+items+'</ul></details>';
+  return '<details class="practice-week"><summary>Días de práctica <span class="practice-count" aria-label="'+count+' de los últimos 7 días">'+count+'/7</span></summary><ul>'+items+'</ul><p class="practice-detail" role="status">Elegí un día para ver su estado.</p></details>';
  }
  window.klevyPracticeDays={record,week};
  window.addEventListener('klevy:productive-completed',record);
@@ -538,6 +541,13 @@ page('today','Tu práctica de hoy','',`<div class="today-layout">
   <button class="today-shortcut" id="today-corrections" type="button"><strong>Mis errores frecuentes</strong><span>Practicá las frases que corregiste</span></button>
  </div>
 </div><details class="simple-details"><summary>Ver mi plan de hoy</summary>${state.daily.archivedPlans?.[plan.date+":"+state.level+":v1"]?'<p class="simple-note">El plan se actualizó con preguntas revisadas. Tu propuesta anterior y sus respuestas se conservan en el historial.</p>':""}<ol class="simple-plan"><li>${answered===plan.items.length?'✓ ':''}Repasar preguntas · ${answered}/${plan.items.length}</li><li>${plan.speakingDone?'✓ ':''}Practicar una respuesta oral</li><li>${plan.writingDone?'✓ ':''}Escribir y revisar</li></ol><p class="simple-note">Se guarda en este navegador. Podés hacer una parte y seguir después.</p></details>${window.klevyPracticeDays.week()}`);
+document.querySelector('.practice-week ul').onclick=event=>{
+ const day=event.target.closest('button');
+ if(!day)return;
+ const week=day.closest('.practice-week');
+ week.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button===day)));
+ week.querySelector('.practice-detail').textContent=day.getAttribute('aria-label');
+};
 if(vocabResume)document.querySelector('#today-vocab-resume').onclick=()=>openVocabulary(true);
 document.querySelector('#today-corrections').onclick=()=>{
  cleanup();
