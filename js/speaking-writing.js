@@ -140,6 +140,7 @@ populateVoices();
 document.querySelector('#prod-voice').onchange=e=>{state.preferences.practiceVoice=e.target.value;saveProgress()};
 document.querySelector('#prod-question').onclick=()=>playText(t.question);
 document.querySelector('#prod-followup').onclick=()=>playText(t.followUp,true);
+window.klevyCorrections?.mountForm(document.querySelector('#prod-model-voice').closest('details')||app);
 document.querySelector('#prod-model-voice').onclick=()=>playText(t.model);
 document.querySelector('#prod-stop-voice').onclick=stopVoice;
 document.querySelector('#prod-back').onclick=document.querySelector('#prod-speaking-again').onclick=()=>hub('speaking');
@@ -237,6 +238,7 @@ const stored=saveProgress();
 if(stored)window.dispatchEvent(new CustomEvent('klevy:productive-completed',{detail:{type:'writing',level:state.level,id}}));
 document.querySelector('#prod-writing-result').textContent=stored?'Texto y revisión registrados. Podés volver a editarlo.':'No se pudo guardar en este navegador. Conservá una copia del texto.';
 };
+window.klevyCorrections?.mountForm(document.querySelector('#prod-finish-writing').closest('section'));
 document.querySelector('#prod-writing-back').onclick=document.querySelector('#prod-writing-list').onclick=()=>hub('writing');
 }
 const oldProgress=progress;
