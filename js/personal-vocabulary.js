@@ -222,11 +222,12 @@
    }
   });
  }
- function chalkboard(container){
+ function chalkboard(container,scene=false){
   const entries=Object.values(saved.board||{});
+  if(scene&&!entries.length){container.hidden=true;return;}
   const summary=document.createElement('summary');
   summary.textContent='Mi pizarrón · '+entries.length;
-  container.append(summary);
+  if(!scene)container.append(summary);
   const wall=document.createElement('div');
   wall.className='pv-chalk-wall';
   container.append(wall);
@@ -236,10 +237,11 @@
    ['cloud','☁'],['tree','🌳'],['book','📖'],['coffee','☕'],['bicycle','🚲'],
    ['key','🔑'],['house','⌂'],['apple','🍎'],['cat','🐈'],['dog','🐕']
   ]);
-  wall.style.cssText='display:flex;flex-wrap:wrap;align-items:end;gap:22px;background:radial-gradient(ellipse at top,#305046,#182c26);border:5px solid #836b50;padding:24px;color:#fff4d5';
+  if(!scene)wall.style.cssText='display:flex;flex-wrap:wrap;align-items:end;gap:22px;background:radial-gradient(ellipse at top,#305046,#182c26);border:5px solid #836b50;padding:24px;color:#fff4d5';
   const caption=document.createElement('p');
   caption.setAttribute('role','status');
-  for(const entry of entries){
+  if(scene)container.classList.add('vocab-scene');
+  for(const entry of scene?entries.slice(-4).reverse():entries){
    const tile=document.createElement('button');
    tile.type='button';
    tile.lang='en';
@@ -248,7 +250,15 @@
    drawing.setAttribute('aria-hidden','true');
    drawing.style.cssText='font:46px Georgia,serif;line-height:1;color:#bde5cb;filter:grayscale(1)';
    drawing.textContent=illustrations.get(identity(entry.term))||'';
-   if(identity(entry.term)==='shared'){
+   const term=identity(entry.term);
+   const sketches={
+    challenging:'M8 65L36 31 50 48 76 16 111 65Z M65 30L76 35 87 30 M76 16V6H94L89 12H76',
+    grandson:'M25 57Q25 32 42 31Q57 34 58 57 M70 59Q70 43 82 43Q95 43 97 59 M32 19a10 10 0 1 0 20 0a10 10 0 1 0 -20 0 M75 32a7 7 0 1 0 14 0a7 7 0 1 0 -14 0 M54 47L70 52 M23 42V69',
+    'sink / sank':'M15 39Q23 34 31 39T47 39T63 39T79 39T95 39T111 39 M35 43L88 54 75 68 51 62Z M58 47L65 22 83 52 M96 58h.1 M102 50h.1',
+    measured:'M17 31L101 13 109 42 24 60Z M31 28l3 13 M44 25l2 8 M57 22l3 13 M70 19l2 8 M83 16l3 13 M96 14l2 8',
+    umbrella:'M13 42Q17 12 60 12Q103 12 107 42Q95 32 83 42Q70 32 60 42Q48 32 36 42Q24 32 13 42 M60 8V61Q60 74 73 68'
+   };
+   if(term==='shared'||Object.hasOwn(sketches,term)){
     const sketch=document.createElement('canvas');
     sketch.width=240;
     sketch.height=160;
@@ -261,6 +271,8 @@
      pen.lineWidth=2.2;
      pen.lineCap='round';
      pen.lineJoin='round';
+     if(term!=='shared')pen.stroke(new Path2D(sketches[term]));
+     else{
      for(const x of [23,97]){
       pen.save();
       pen.translate(x,0);
@@ -286,6 +298,7 @@
      pen.quadraticCurveTo(69,44,60,50);
      pen.lineTo(60,66);
      pen.stroke();
+    }
     }
     tile.append(sketch);
    }else if(drawing.textContent)tile.append(drawing);
@@ -492,7 +505,7 @@
   return {meanings:[...new Set(matches.map(card=>card.translation))],phrase:term.includes(' '),
    example:matches.find(card=>card.example)?.example||''};
  }
- window.klevyVocabulary={lookup,open:quick=>draw('',quick),resume(){
+ window.klevyVocabulary={lookup,scene:container=>chalkboard(container,true),open:quick=>draw('',quick),resume(){
   return practice&&!practice.finished?{position:practice.results.length+1,total:practice.cards.length}:null;
  }};
 })();
