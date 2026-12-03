@@ -223,7 +223,8 @@
   });
  }
  function chalkboard(container,scene=false){
-  const entries=Object.values(saved.board||{});
+  const drawn=/^(shared|challenging|grandson|sink\s*\/\s*sank|measured|umbrella|draft|glow|thought)$/;
+  const entries=Object.values(saved.board||{}).filter(entry=>!scene||drawn.test(identity(entry.term)));
   if(scene&&!entries.length){container.hidden=true;return;}
   const summary=document.createElement('summary');
   summary.textContent='Mi pizarrón · '+entries.length;
@@ -241,7 +242,7 @@
   const caption=document.createElement('p');
   caption.setAttribute('role','status');
   if(scene)container.classList.add('vocab-scene');
-  for(const entry of scene?entries.slice(-4).reverse():entries){
+  for(const entry of scene?[...new Map(entries.map(entry=>[identity(entry.term),entry])).values()].slice(-3).reverse():entries){
    const tile=document.createElement('button');
    tile.type='button';
    tile.lang='en';
@@ -256,6 +257,9 @@
     grandson:'M25 57Q25 32 42 31Q57 34 58 57 M70 59Q70 43 82 43Q95 43 97 59 M32 19a10 10 0 1 0 20 0a10 10 0 1 0 -20 0 M75 32a7 7 0 1 0 14 0a7 7 0 1 0 -14 0 M54 47L70 52 M23 42V69',
     'sink / sank':'M15 39Q23 34 31 39T47 39T63 39T79 39T95 39T111 39 M35 43L88 54 75 68 51 62Z M58 47L65 22 83 52 M96 58h.1 M102 50h.1',
     measured:'M17 31L101 13 109 42 24 60Z M31 28l3 13 M44 25l2 8 M57 22l3 13 M70 19l2 8 M83 16l3 13 M96 14l2 8',
+    draft:'M28 12H76L90 26V68H28Z M76 12V26H90 M39 32H66 M39 43H60 M39 54H54 M60 61L64 49 97 17 104 24 71 57Z',
+    glow:'M50 57V48Q30 29 45 17Q60 3 75 17Q90 29 70 48V57Z M52 64H68 M57 70H63 M60 1v7 M25 25h9 M86 25h9 M32 8l6 6 M88 8l-6 6 M59 49V32L53 27 M59 32L66 27',
+    thought:'M29 48Q14 44 18 32Q17 23 30 22Q31 9 48 13Q59 4 70 14Q89 9 91 23Q106 26 101 39Q98 50 82 48Q69 59 56 52Q40 58 29 48Z M37 62a4 4 0 1 0 8 0a4 4 0 1 0 -8 0 M29 72h1',
     umbrella:'M13 42Q17 12 60 12Q103 12 107 42Q95 32 83 42Q70 32 60 42Q48 32 36 42Q24 32 13 42 M60 8V61Q60 74 73 68'
    };
    if(term==='shared'||Object.hasOwn(sketches,term)){
