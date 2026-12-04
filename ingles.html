@@ -283,7 +283,7 @@ html{scrollbar-width:thin}
 </style>
 <style>
 html body main #reading-tools [aria-label="Diccionario"]::before{content:"";display:inline-block;width:19px;height:19px;margin:0;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%204h6l3%202%203-2h6v15h-6l-3%202-3-2H3z%20M12%206v15%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
-html body main #appearance-open::before{content:"";display:inline-block;width:19px;height:19px;margin:0;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%203a9%209%200%201%200%200%2018%209%209%200%200%200%200-18z%20M12%203v18%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+html body main #appearance-open::before{content:"";display:inline-block;width:19px;height:19px;margin:0;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M20.8%2014.4A8.7%208.7%200%200%201%209.6%203.2a9%209%200%201%200%2011.2%2011.2Z%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.75%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
 html body main #nav-today::before{content:"";display:inline-block;width:19px;height:19px;margin:0;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%2011l9-8%209%208v10h-6v-6H9v6H3z%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
 html body main #nav-explore::before{content:"";display:inline-block;width:19px;height:19px;margin:0;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%203a9%209%200%201%200%200%2018%209%209%200%200%200%200-18z%20M15%209l-2%204-4%202%202-4z%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
 html body main #nav-learning::before{content:"";display:inline-block;width:19px;height:19px;margin:0;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M4%204h16v16H4z%20M8%208h8%20M8%2012h8%20M8%2016h4%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
@@ -329,9 +329,47 @@ body::after{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;bac
 @media(max-width:680px){#simple-nav button{flex-direction:column;gap:2px;font-size:.82rem}.weekly-dots{gap:3px}.weekly-dots i{width:.96rem;height:.96rem}.klevy-growth{bottom:78px}}
 @media(max-width:390px){.weekly-dots i:not(.current){font-size:0;width:8px;height:8px}}
 </style>
+<style>
+html body main{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+html body main [data-simple-screen="today"].panel{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;backdrop-filter:none}
+html body main [data-simple-screen="today"] details:is(.simple-details,.practice-week){border:0!important}
+main [data-simple-screen="today"] .today-shortcut{background:color-mix(in srgb,var(--lifted) 64%,transparent)}
+#header-streak{min-width:58px;padding:4px 12px;background:#e1ad6728;color:#88571e}
+html[data-theme="dark"] #header-streak{color:#f2c98c}
+.today-shortcut progress{display:block;height:6px;border:0;border-radius:99px;overflow:hidden;background:var(--progress-track)}
+.today-shortcut progress::-webkit-progress-bar{background:var(--progress-track)}
+.today-shortcut progress::-webkit-progress-value{background:var(--progress-fill)}
+.today-shortcut progress::-moz-progress-bar{background:var(--progress-fill)}
+html{scrollbar-width:thin;scrollbar-color:#2f5a4a transparent}
+body::after{background-image:radial-gradient(rgba(120,155,137,.17) .55px,transparent .72px);background-size:4px 4px}
+.klevy-growth.plant{position:fixed;bottom:8px;right:max(20px,calc((100vw - 1160px)/4));width:140px;height:auto;opacity:.88;pointer-events:none;transform:none}
+.klevy-growth.plant::before,.klevy-growth.plant::after{content:none}
+.plant .leaf{fill:#6cc79a;transform-box:fill-box;transform-origin:center}
+.plant[data-stage="0"] .plant-stem,.plant:not([data-stage="0"]) .plant-seed,
+.plant[data-stage="1"] :is(.l2,.l3),.plant[data-stage="2"] .l3{display:none}
+.plant[data-stage="1"] .plant-stalk{clip-path:inset(65% 0 0)}
+.plant[data-stage="2"] .plant-stalk{clip-path:inset(38% 0 0)}
+@media(prefers-reduced-motion:no-preference){
+ .plant-stem{transform-origin:60px 120px;animation:plant-sway 6s ease-in-out infinite}
+ .plant .leaf{animation:plant-leaf .45s ease-out both}
+}
+@keyframes plant-sway{50%{transform:rotate(3deg)}}
+@keyframes plant-leaf{from{transform:scale(.2);opacity:0}}
+@media(max-width:1180px){.klevy-growth.plant{display:none}}
+</style>
 </head>
 <body>
-<div class="klevy-growth" aria-hidden="true"><i hidden style="--leaf-height:15%;--leaf-turn:42deg;--leaf-side:right"></i><i hidden style="--leaf-height:25%;--leaf-turn:-42deg;--leaf-side:left"></i><i hidden style="--leaf-height:35%;--leaf-turn:42deg;--leaf-side:right"></i><i hidden style="--leaf-height:45%;--leaf-turn:-42deg;--leaf-side:left"></i><i hidden style="--leaf-height:55%;--leaf-turn:42deg;--leaf-side:right"></i><i hidden style="--leaf-height:65%;--leaf-turn:-42deg;--leaf-side:left"></i><i hidden style="--leaf-height:75%;--leaf-turn:42deg;--leaf-side:right"></i><i hidden style="--leaf-height:85%;--leaf-turn:-42deg;--leaf-side:left"></i></div>
+<svg class="klevy-growth plant" data-stage="0" viewBox="0 0 120 170" aria-hidden="true">
+ <g class="plant-stem">
+  <path class="plant-stalk" d="M60 120C60 95 58 80 60 60" stroke="#5fae8a" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path class="leaf l1" d="M60 100C42 98 30 86 28 70C46 70 58 82 60 100Z"/>
+  <path class="leaf l2" d="M60 84C78 82 90 70 92 54C74 54 62 66 60 84Z"/>
+  <path class="leaf l3" d="M60 62C50 52 50 38 60 26C70 38 70 52 60 62Z"/>
+ </g>
+ <path fill="#2a5a49" d="M34 118H86L80 160Q79 164 75 164H45Q41 164 40 160Z"/>
+ <rect fill="#33705a" x="30" y="112" width="60" height="10" rx="5"/>
+ <ellipse class="plant-seed" cx="60" cy="108" rx="5" ry="3" fill="#dab57e"/>
+</svg>
 <main>
 <div class="klevy-masthead">
 <header>
@@ -510,11 +548,11 @@ const level=document.querySelector("#level");
  function grow(){
   const plant=document.querySelector('.klevy-growth');
   if(!plant)return;
-  const count=Math.min(getStreak(),8);
-  plant.dataset.stage=count===0?'seed':count===1?'sprout':count<4?'leaf':'plant';
+  const count=getStreak();
+  plant.dataset.stage=count>=7?'3':count>=3?'2':count?'1':'0';
   const badge=document.querySelector('#header-streak');
   if(badge){badge.textContent=getStreak();badge.title='Racha de práctica: '+getStreak()+' días';badge.setAttribute('aria-label',badge.title);}
-  plant.querySelectorAll('i').forEach((leaf,index)=>{leaf.hidden=index>=count});
+
  }
  window.klevyPracticeDays={record,week,celebrate};
  document.addEventListener('DOMContentLoaded',grow);
