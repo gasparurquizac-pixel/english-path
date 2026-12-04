@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "selectionDay": "2026-12-02",
-  "checkedAt": "2026-12-02T13:34:56.077Z",
+  "selectionDay": "2026-12-04",
+  "checkedAt": "2026-12-04T07:19:49.491Z",
   "article": {
-    "id": "https://science.nasa.gov/science-research/biological-foundation-model-open-source/",
-    "title": "NASA Launches Foundation Model to Support Medical Research",
-    "url": "https://science.nasa.gov/science-research/biological-foundation-model-open-source/",
+    "id": "https://science.nasa.gov/earth/earth-observatory/major-storm-soaks-southern-california/",
+    "title": "Major Storm Soaks Southern California",
+    "url": "https://science.nasa.gov/earth/earth-observatory/major-storm-soaks-southern-california/",
     "publisher": "NASA",
-    "publishedAt": "2026-12-01T20:00:48.000Z",
-    "excerpt": "Scientists at NASA have created BridgeRNA, an open-source machine learning model trained on biological data, opening the door for studies that could improve health outcomes in space and on Earth.",
+    "publishedAt": "2026-12-04T05:01:00.000Z",
+    "excerpt": "A low-pressure system intensified over record-warm coastal waters and delivered extreme rainfall to coastal, mountain, and desert regions.",
     "textKind": "publisher-excerpt",
     "feed": "https://www.nasa.gov/feed/"
   }
