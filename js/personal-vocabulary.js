@@ -482,7 +482,7 @@
     input.spellcheck=false;
    }
    if(gap)element('p','Completá el espacio en inglés antes de ver la respuesta.');
-   action(gap?'Ver respuesta':reverse?'Ver expresión en inglés':'Ver significado',()=>{
+   const reveal=action(gap?'Ver respuesta':reverse?'Ver expresión en inglés':'Ver significado',()=>{
     try{
      const attempt=panel.querySelector('input')?.value.trim();
      saveSession({...practice,attempt},true);
@@ -491,6 +491,11 @@
     }
     catch{status.textContent='No se pudo guardar la sesión en este navegador.'}
    },true);
+   panel.querySelector('input')?.addEventListener('keydown',event=>{
+    if(event.key!=='Enter'||event.isComposing||event.repeat)return;
+    event.preventDefault();
+    reveal.click();
+   });
   }else{
    if(practice.attempt)element('p','Tu respuesta: '+practice.attempt,'en');
    const answer=element('div','');
