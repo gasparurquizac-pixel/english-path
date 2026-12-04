@@ -182,7 +182,7 @@
     if(!response.ok)throw Error('Google no pudo guardar los repasos. Siguen pendientes en Klevy.');
     for(const {card} of updates){card.review=card.pending.after;delete card.pending;}
    }
-   write({file,cards,session:file===saved.file?saved.session:null});
+   write({file,cards,board:saved.board,syncedAt:Date.now(),session:file===saved.file?saved.session:null});
    practice=restorePractice(saved);
    revealed=!!practice?.revealed;
    const pending=cards.filter(card=>card.pending).length;
@@ -356,7 +356,7 @@
   const enabled=!!(connection.clientId&&connection.apiKey&&connection.projectNumber);
   const due=saved.cards.filter(card=>!card.inactive&&card.due<=Date.now());
   const pending=saved.cards.filter(card=>card.pending).length;
-  screen.innerHTML='<p id="pv-status" role="status"></p><p id="pv-count"></p><section id="pv-search" class="panel" hidden><label for="pv-search-input"><strong>Buscar en mi vocabulario</strong></label><input id="pv-search-input" type="search" placeholder="Palabra o frase en inglés o español" style="display:block;width:100%;margin-top:8px;font-size:1rem"><div role="status"></div><ul></ul></section><section id="pv-practice" class="panel"></section><details id="pv-chalkboard" class="panel"></details><div class="pv-sheet-tools"><button id="pv-sync" disabled></button><details id="pv-sheet-config"><summary>Configurar planilla</summary><details id="pv-settings"><summary>Configurar clave de Google Picker</summary><form id="pv-key-form"><label for="pv-key">Clave de navegador restringida</label> <input id="pv-key" type="password" autocomplete="off" spellcheck="false" required> <button type="submit">Guardar clave</button></form></details><button id="pv-change" hidden disabled>Elegir otra planilla</button><details id="pv-link"><summary>Conectar con el enlace de mi planilla</summary><form id="pv-link-form"><label for="pv-link-url">Enlace de Google Sheets</label> <input id="pv-link-url" type="url" required> <button id="pv-link-submit" type="submit" disabled>Conectar planilla</button></form></details></details></div>';
+  screen.innerHTML='<p id="pv-status" role="status"></p><p id="pv-count"></p><p id="pv-cloud" class="simple-note"></p><section id="pv-search" class="panel" hidden><label for="pv-search-input"><strong>Buscar en mi vocabulario</strong></label><input id="pv-search-input" type="search" placeholder="Palabra o frase en inglés o español" style="display:block;width:100%;margin-top:8px;font-size:1rem"><div role="status"></div><ul></ul></section><section id="pv-practice" class="panel"></section><details id="pv-chalkboard" class="panel"></details><div class="pv-sheet-tools"><button id="pv-sync" disabled></button><details id="pv-sheet-config"><summary>Configurar planilla</summary><details id="pv-settings"><summary>Configurar clave de Google Picker</summary><form id="pv-key-form"><label for="pv-key">Clave de navegador restringida</label> <input id="pv-key" type="password" autocomplete="off" spellcheck="false" required> <button type="submit">Guardar clave</button></form></details><button id="pv-change" hidden disabled>Elegir otra planilla</button><details id="pv-link"><summary>Conectar con el enlace de mi planilla</summary><form id="pv-link-form"><label for="pv-link-url">Enlace de Google Sheets</label> <input id="pv-link-url" type="url" required> <button id="pv-link-submit" type="submit" disabled>Conectar planilla</button></form></details></details></div>';
   const find=id=>screen.querySelector('#'+id);
   const status=find('pv-status'), syncButton=find('pv-sync'), change=find('pv-change');
   status.textContent=message||('Cargando conexión con Google…');
@@ -391,6 +391,9 @@
   const search=find('pv-search');
   search.hidden=!!(practice&&!practice.finished)||!saved.cards.some(card=>!card.inactive);
   if(!search.hidden)mountSearch(search);
+  const cloud=find('pv-cloud');
+  const minutes=Math.max(0,Math.floor((Date.now()-saved.syncedAt)/60000));
+  cloud.textContent=!navigator.onLine?'Sin conexión · Podés practicar con lo guardado':saved.syncedAt?'● Sincronizado '+(minutes<1?'recién':'hace '+minutes+' min'):'';
   const panel=find('pv-practice');
   chalkboard(find('pv-chalkboard'));
   function element(tag,value,lang){
@@ -459,7 +462,11 @@
    });
    return;
   }
+  panel.dataset.sessionPosition=practice.results.length;
+  panel.dataset.sessionTotal=practice.cards.length;
   const current=practice.cards[practice.results.length];
+  const mastery=current.pending?.after?.[0]||current.review?.[0];
+  element('p',mastery?.includes?.('La sé')?'● ● ● · Dominada':mastery||current.due?'● ● ○ · En práctica':'● ○ ○ · Nueva');
   const reverse=practice.mode==='es-en',gap=practice.mode==='gap';
   element('p',(gap?'Completar mis frases':reverse?'Español a inglés':'Inglés a español')+' · '+(practice.results.length+1)+' de '+practice.cards.length);
   const prompt=element('h3',gap?gapExample(current):reverse?current.translation:current.term,reverse?'es':'en');
@@ -503,12 +510,24 @@
    solution.lang=gap||reverse?'en':'es';
    solution.textContent=gap||reverse?current.term:current.translation;
    answer.append(label,solution);
+   if('speechSynthesis' in window)action('Escuchar pronunciación',()=>{
+    const speech=new SpeechSynthesisUtterance(current.term);
+    speech.lang='en-AU';
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(speech);
+   });
    answer.id='pv-answer';answer.tabIndex=-1;
    if(current.example){
     const example=element('p','Ejemplo: ');
     const phrase=document.createElement('span');
     phrase.lang='en';
-    phrase.textContent=current.example;
+    const match=current.example.toLowerCase().indexOf(current.term.toLowerCase());
+    if(match<0)phrase.textContent=current.example;
+    else{
+     const highlight=document.createElement('mark');
+     highlight.textContent=current.example.slice(match,match+current.term.length);
+     phrase.append(current.example.slice(0,match),highlight,current.example.slice(match+current.term.length));
+    }
     example.append(phrase);
    }
    for(const [label,delay,recalled] of [['Me costó',3600000,false],['La recordé',86400000*3,true]]){
