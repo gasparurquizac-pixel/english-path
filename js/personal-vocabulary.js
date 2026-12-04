@@ -153,6 +153,8 @@
   if(busy)return;
   busy=true;
   button.disabled=true;
+  status.classList.add('pv-skeleton');
+  status.setAttribute('aria-busy','true');
   try{
    if((choose||(directFile&&directFile!==saved.file))&&saved.cards.some(card=>card.pending))throw Error('Actualizá primero la planilla actual para enviar los repasos pendientes.');
    const token=await accessToken(config);
@@ -188,7 +190,7 @@
     ? 'Vocabulario actualizado. Quedaron '+pending+' repasos pendientes por cambios, duplicados o fórmulas en la planilla.'
     : 'Vocabulario y repasos actualizados.');
   }catch(error){status.textContent=error.message||'No se pudo actualizar el vocabulario.'}
-  finally{busy=false;button.disabled=false;}
+  finally{busy=false;status.classList.remove('pv-skeleton');status.removeAttribute('aria-busy');button.disabled=false;}
  }
  function mountSearch(section){
   const input=section.querySelector('input');
@@ -459,7 +461,16 @@
   }else{
    if(practice.attempt)element('p','Tu respuesta: '+practice.attempt,'en');
    const answer=element('div','');
-   answer.className='pv-expected';
+   answer.className='pv-expected pv-flip';
+   let startTouch;
+   answer.addEventListener('touchstart',event=>{startTouch=event.touches[0]},{passive:true});
+   answer.addEventListener('touchend',event=>{
+    if(!startTouch)return;
+    const end=event.changedTouches[0],dx=end.clientX-startTouch.clientX;
+    const dy=end.clientY-startTouch.clientY;
+    startTouch=null;
+    if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.5)panel.querySelector(dx>0?'[data-recall="yes"]':'[data-recall="no"]')?.click();
+   },{passive:true});
    const label=document.createElement('span');
    label.textContent='Respuesta esperada';
    const solution=document.createElement('strong');
@@ -475,7 +486,7 @@
     example.append(phrase);
    }
    for(const [label,delay,recalled] of [['Me costó',3600000,false],['La recordé',86400000*3,true]]){
-    action(label,()=>{
+    const rating=action(label,()=>{
      if(busy)return;
      try{
       const due=Date.now()+delay;
@@ -487,11 +498,12 @@
       saveSession({...practice,attempt:'',results,finished:results.length>=practice.cards.length},false,cards,recalled?{
        ...saved.board,[current.id]:{term:current.term,translation:current.translation,example:current.example}
       }:saved.board);
-      if(practice.finished)window.klevyPracticeDays?.record();
+      if(practice.finished){window.klevyPracticeDays?.record();window.klevyPracticeDays?.celebrate();}
       draw(practice.finished?'Sesión guardada en Klevy.':'');
       root.querySelector('#pv-prompt')?.focus();
      }catch{status.textContent='No se pudo guardar el repaso en este navegador.'}
     });
+    rating.dataset.recall=recalled?'yes':'no';
    }
   }
   action('Terminar sesión',()=>{
