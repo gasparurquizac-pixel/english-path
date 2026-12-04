@@ -855,7 +855,7 @@ window.addEventListener("pagehide",stopVoice);
  };
 })();
 </script>
-<script src="js/personal-vocabulary.js?v=23"></script>
+<script src="js/personal-vocabulary.js?v=24"></script>
 <script>
 (()=>{
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -885,7 +885,7 @@ page('today','Tu práctica de hoy','',`<div class="today-layout">
  </div>
  <div class="today-shortcuts">
   ${vocabResume?`<button class="today-shortcut" id="today-vocab-resume" type="button"><strong>Continuar vocabulario</strong><span>Tarjeta ${vocabResume.position} de ${vocabResume.total}</span><progress max="${vocabResume.total}" value="${vocabResume.position}" aria-label="Posición en el repaso"></progress></button>`:window.klevyVocabulary?'<button class="today-shortcut" id="today-vocab-quick" type="button"><strong>Repasar vocabulario</strong><span>Hasta 5 expresiones de tu planilla</span></button>':''}
-  <button class="today-shortcut" id="today-own-phrase" type="button"><strong>Practicá con una frase tuya</strong><span>Guardala y completá la palabra que falta</span></button>
+  <button class="today-shortcut" id="today-own-phrase" type="button" ${vocabResume?'hidden':''}><strong>Practicá con una frase tuya</strong><span>Guardala y completá la palabra que falta</span></button>
   <button class="today-shortcut" id="today-corrections" type="button"><strong>Mis errores frecuentes</strong><span>Practicá las frases que corregiste</span></button>
  </div>
 </div><details class="simple-details"><summary>Ver mi plan de hoy</summary>${state.daily.archivedPlans?.[plan.date+":"+state.level+":v1"]?'<p class="simple-note">El plan se actualizó con preguntas revisadas. Tu propuesta anterior y sus respuestas se conservan en el historial.</p>':""}<ol class="simple-plan"><li>${answered===plan.items.length?'✓ ':''}Repasar preguntas · ${answered}/${plan.items.length}</li><li>${plan.speakingDone?'✓ ':''}Practicar una respuesta oral</li><li>${plan.writingDone?'✓ ':''}Escribir y revisar</li></ol><p class="simple-note">Se guarda en este navegador. Podés hacer una parte y seguir después.</p></details>${window.klevyPracticeDays.week()}`);
