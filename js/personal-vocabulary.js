@@ -203,7 +203,7 @@
    status.textContent='';
    if(!query)return;
    const matches=saved.cards.filter(card=>!card.inactive&&
-    [card.term,card.translation].some(value=>normalize(value).includes(query)));
+    [card.term,card.translation,card.example].some(value=>normalize(value).includes(query)));
    status.textContent=matches.length>20
     ? 'Mostrando 20 de '+matches.length+' resultados. Afiná la búsqueda.'
     : matches.length ? matches.length+' '+(matches.length===1?'resultado':'resultados')
@@ -391,6 +391,25 @@
   const search=find('pv-search');
   search.hidden=!!(practice&&!practice.finished)||!saved.cards.some(card=>!card.inactive);
   if(!search.hidden)mountSearch(search);
+  const ownCards=saved.cards.filter(card=>card.local&&!card.inactive);
+  if(ownCards.length&&(!practice||practice.finished)){
+   const library=document.createElement('details');
+   library.className='panel';
+   library.open=true;
+   const summary=document.createElement('summary');
+   summary.textContent='Mis frases guardadas · '+ownCards.length;
+   const list=document.createElement('ul');
+   for(const card of ownCards.slice().reverse()){
+    const row=document.createElement('li');
+    const phrase=document.createElement('strong');
+    phrase.lang='en';
+    phrase.textContent=card.example;
+    row.append(phrase,' — '+card.translation);
+    list.append(row);
+   }
+   library.append(summary,list);
+   search.after(library);
+  }
   const cloud=find('pv-cloud');
   const minutes=Math.max(0,Math.floor((Date.now()-saved.syncedAt)/60000));
   cloud.textContent=!navigator.onLine?'Sin conexión · Podés practicar con lo guardado':saved.syncedAt?'● Sincronizado '+(minutes<1?'recién':'hace '+minutes+' min'):'';
@@ -492,6 +511,7 @@
   panel.dataset.sessionPosition=practice.results.length;
   panel.dataset.sessionTotal=practice.cards.length;
   const current=practice.cards[practice.results.length];
+  if(current.local)element('p','Frase guardada en este navegador.');
   const mastery=current.pending?.after?.[0]||current.review?.[0];
   element('p',mastery?.includes?.('La sé')?'● ● ● · Dominada':mastery||current.due?'● ● ○ · En práctica':'● ○ ○ · Nueva');
   const reverse=practice.mode==='es-en',gap=practice.mode==='gap';
