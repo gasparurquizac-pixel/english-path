@@ -422,6 +422,10 @@ html[data-theme="dark"]{scrollbar-color:#385860 transparent}
 <style>
 .klevy-footer-credit{display:block;margin-top:12px;font-size:.75rem;opacity:.78}
 </style>
+<style>
+.pv-own-phrase label{display:block;margin:10px 0}
+.pv-own-phrase input{display:block;width:100%;padding:10px 12px;margin-top:4px;min-height:44px;border:1px solid #708c80;border-radius:12px;background:transparent;color:inherit;font:inherit}
+</style>
 </head>
 <body>
 <svg class="klevy-growth plant" data-stage="0" viewBox="0 0 120 170" aria-hidden="true">
@@ -851,7 +855,7 @@ window.addEventListener("pagehide",stopVoice);
  };
 })();
 </script>
-<script src="js/personal-vocabulary.js?v=22"></script>
+<script src="js/personal-vocabulary.js?v=23"></script>
 <script>
 (()=>{
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -881,6 +885,7 @@ page('today','Tu práctica de hoy','',`<div class="today-layout">
  </div>
  <div class="today-shortcuts">
   ${vocabResume?`<button class="today-shortcut" id="today-vocab-resume" type="button"><strong>Continuar vocabulario</strong><span>Tarjeta ${vocabResume.position} de ${vocabResume.total}</span><progress max="${vocabResume.total}" value="${vocabResume.position}" aria-label="Posición en el repaso"></progress></button>`:window.klevyVocabulary?'<button class="today-shortcut" id="today-vocab-quick" type="button"><strong>Repasar vocabulario</strong><span>Hasta 5 expresiones de tu planilla</span></button>':''}
+  <button class="today-shortcut" id="today-own-phrase" type="button"><strong>Practicá con una frase tuya</strong><span>Guardala y completá la palabra que falta</span></button>
   <button class="today-shortcut" id="today-corrections" type="button"><strong>Mis errores frecuentes</strong><span>Practicá las frases que corregiste</span></button>
  </div>
 </div><details class="simple-details"><summary>Ver mi plan de hoy</summary>${state.daily.archivedPlans?.[plan.date+":"+state.level+":v1"]?'<p class="simple-note">El plan se actualizó con preguntas revisadas. Tu propuesta anterior y sus respuestas se conservan en el historial.</p>':""}<ol class="simple-plan"><li>${answered===plan.items.length?'✓ ':''}Repasar preguntas · ${answered}/${plan.items.length}</li><li>${plan.speakingDone?'✓ ':''}Practicar una respuesta oral</li><li>${plan.writingDone?'✓ ':''}Escribir y revisar</li></ol><p class="simple-note">Se guarda en este navegador. Podés hacer una parte y seguir después.</p></details>${window.klevyPracticeDays.week()}`);
@@ -892,6 +897,10 @@ document.querySelector('.practice-week ul').onclick=event=>{
  week.querySelector('.practice-detail').textContent=day.getAttribute('aria-label');
 };
 if(vocabResume)document.querySelector('#today-vocab-resume').onclick=()=>openVocabulary(true);
+document.querySelector('#today-own-phrase').onclick=()=>{
+ openVocabulary(true);
+ document.querySelector('.pv-own-phrase input')?.focus();
+};
 document.querySelector('#today-corrections').onclick=()=>{
  cleanup();
  group='today';
