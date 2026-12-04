@@ -392,6 +392,22 @@ html body button.plant-link:is(:link,:visited,:hover,:active,:focus),html body b
 }
 html body button.plant-link:focus-visible{outline:2px solid #78bf9c;outline-offset:3px}
 </style>
+<style>
+.klevy-masthead{position:sticky;top:0;z-index:30;padding:8px 12px;border-radius:0 0 18px 18px;background:#f3f8f2e8;backdrop-filter:blur(16px)}
+html[data-theme="dark"] .klevy-masthead{background:#14241deb}
+.klevy-masthead .klevy-brand img{width:34px;height:34px}
+.klevy-masthead button:focus-visible{outline:2px solid #74be98;outline-offset:3px}
+#app{--english-ink:#265f46;--translation-ink:#4b6257}
+html[data-theme="dark"] #app{--english-ink:#abe5c2;--translation-ink:#c3d4cb}
+#app :is(h2,h3,p,blockquote,strong,span)[lang="en"]{color:var(--english-ink)}
+#app .word-ipa{font-size:.95rem;font-weight:600;color:var(--translation-ink)}
+.language-example{position:relative;margin:16px 0;padding:14px 16px;border-radius:16px 16px 16px 3px;background:rgba(105,169,137,.15)}
+.language-example::before{content:"“";opacity:.3;margin-inline-end:5px;font-size:1.45em;line-height:0}
+.language-example mark{color:inherit;background:rgba(105,169,137,.28);border-radius:4px;padding:0 .15em;font-weight:800}
+main [data-simple-screen="today"] .today-shortcut{background:color-mix(in srgb,var(--lifted) 52%,transparent)}
+.klevy-growth.plant{filter:drop-shadow(0 14px 8px #061e1670) drop-shadow(0 -20px 24px #73dca34a)}
+@media(min-width:681px){main:has([data-simple-screen="today"]){padding-bottom:76px}}
+</style>
 </head>
 <body>
 <svg class="klevy-growth plant" data-stage="0" viewBox="0 0 120 170" aria-hidden="true">
@@ -798,7 +814,30 @@ window.addEventListener("pagehide",stopVoice);
 <script src="js/varied-tasks.js"></script>
 <script src="js/varied-practice.js"></script>
 
-<script src="js/personal-vocabulary.js?v=20"></script>
+<script>
+(()=>{
+ const ipa=new Map(Object.entries({
+  thoroughly:'/ˈθʌrəli/',shared:'/ʃeəd/',challenging:'/ˈtʃælɪndʒɪŋ/',grandson:'/ˈɡrænsʌn/',
+  measured:'/ˈmeʒəd/',umbrella:'/ʌmˈbrelə/',draft:'/drɑːft/',glow:'/ɡləʊ/',thought:'/θɔːt/',
+  anyway:'/ˈeniweɪ/',confidence:'/ˈkɒnfɪdəns/',trust:'/trʌst/',improve:'/ɪmˈpruːv/',
+  research:'/rɪˈsɜːtʃ/',side:'/saɪd/',sink:'/sɪŋk/',sank:'/sæŋk/',drawing:'/ˈdrɔːɪŋ/'
+ }));
+ window.klevyPronunciation={
+  ipa:term=>ipa.get(term.trim().toLowerCase()),
+  speak(text,rate=1){
+   if(!('speechSynthesis' in window)||!text)return;
+   const speech=new SpeechSynthesisUtterance(text);
+   speech.lang='en-AU';
+   speech.rate=rate;
+   const voice=speechSynthesis.getVoices().find(item=>item.lang.toLowerCase()==='en-au');
+   if(voice)speech.voice=voice;
+   speechSynthesis.cancel();
+   speechSynthesis.speak(speech);
+  }
+ };
+})();
+</script>
+<script src="js/personal-vocabulary.js?v=21"></script>
 <script>
 (()=>{
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
