@@ -435,9 +435,9 @@
    button.onclick=handler;
    return button;
   }
-  function start(mode,limit=10){
+  function start(mode,limit=10,source=saved.cards){
    if(busy)return;
-   const cards=sessionCards(saved.cards,Date.now(),mode,limit);
+   const cards=sessionCards(source,Date.now(),mode,limit);
    if(!cards.length)return;
    try{saveSession({cards,mode,results:[],finished:false},false)}
    catch{status.textContent='No se pudo guardar la sesión en este navegador.';return;}
@@ -445,7 +445,9 @@
    root.querySelector('#pv-prompt')?.focus();
   }
   if(quick&&(!practice||practice.finished)&&sessionCards(saved.cards,Date.now(),'es-en',5).length){
-   start('es-en',5);
+   const own=due.filter(card=>card.local&&gapExample(card));
+   if(own.length)start('gap',5,own);
+   else start('es-en',5);
    return;
   }
   if(!practice){
@@ -575,7 +577,7 @@
      try{
       const due=current.local?new Date(new Date().setHours(24,0,0,0)).getTime():Date.now()+delay;
       const cards=saved.cards.map(item=>item.id===current.id?{
-       ...item,due,pending:item.local?undefined:{before:item.pending?.before??item.review,
+       ...item,due,review:item.local?[recalled?'✅ La sé':'🔁 Repasar',sheetDate(due)]:item.review,pending:item.local?undefined:{before:item.pending?.before??item.review,
         after:[recalled?'✅ La sé':'🔁 Repasar',sheetDate(due)]}
       }:item);
       const results=[...practice.results,{term:current.term,recalled}];
