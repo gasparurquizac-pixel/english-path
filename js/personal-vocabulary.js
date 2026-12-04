@@ -172,7 +172,7 @@
    }
    const formulas=await read('Vocabulario!H1:I','FORMULA');
    const values=await read('Vocabulario!A1:J','UNFORMATTED_VALUE');
-   const cards=rowsToCards(values,file===saved.file?saved.cards:[]);
+   const cards=[...rowsToCards(values,file===saved.file?saved.cards.filter(card=>!card.local):[]),...saved.cards.filter(card=>card.local)];
    const updates=reviewUpdates(cards,formulas);
    if(updates.length){
     const response=await fetch(endpoint+':batchUpdate',{
@@ -395,6 +395,31 @@
   const minutes=Math.max(0,Math.floor((Date.now()-saved.syncedAt)/60000));
   cloud.textContent=!navigator.onLine?'Sin conexión · Podés practicar con lo guardado':saved.syncedAt?'● Sincronizado '+(minutes<1?'recién':'hace '+minutes+' min'):'';
   const panel=find('pv-practice');
+  if(!practice||practice.finished){
+   const form=document.createElement('form');
+   form.className='panel pv-own-phrase';
+   form.innerHTML='<h3>Practicá con una frase tuya</h3><label>Frase en inglés<input name="example" required maxlength="400" placeholder="We shared a flat in Australia."></label><label>Expresión para completar<input name="term" required maxlength="100" placeholder="shared"></label><label>Traducción al español<input name="translation" required maxlength="400" placeholder="Compartimos un departamento en Australia."></label><p role="status"></p><button class="primary" type="submit">Guardar y practicar</button>';
+   panel.before(form);
+   form.onsubmit=event=>{
+    event.preventDefault();
+    if(busy)return;
+    const fields=new FormData(form);
+    const term=clean(fields.get('term')),translation=clean(fields.get('translation')),example=clean(fields.get('example'));
+    const feedback=form.querySelector('[role="status"]');
+    if(!term||!translation||!gapExample({term,example})){
+     feedback.textContent='Ingresá la traducción y una frase que incluya la expresión exacta.';
+     return;
+    }
+    const id=JSON.stringify(['local',identity(term),identity(example)]);
+    const previous=saved.cards.find(item=>item.id===id);
+    const card={...previous,id,term,translation,example,local:true,due:previous?.due||0};
+    const cards=previous?saved.cards.map(item=>item.id===id?card:item):[...saved.cards,card];
+    try{saveSession({cards:[card],mode:'gap',results:[],finished:false},false,cards)}
+    catch{feedback.textContent='No se pudo guardar la frase en este navegador.';return}
+    draw();
+    root.querySelector('#pv-practice input')?.focus();
+   };
+  }
   chalkboard(find('pv-chalkboard'));
   function element(tag,value,lang){
    const el=document.createElement(tag);
@@ -473,7 +498,7 @@
   prompt.id='pv-prompt';
   prompt.tabIndex=-1;
   if(!revealed){
-   if(reverse){
+   if(reverse||gap){
     const input=element('input','','en');
     input.type='text';
     input.placeholder='Escribí la respuesta en inglés';
@@ -548,9 +573,9 @@
     const rating=action(label,()=>{
      if(busy)return;
      try{
-      const due=Date.now()+delay;
+      const due=current.local?new Date(new Date().setHours(24,0,0,0)).getTime():Date.now()+delay;
       const cards=saved.cards.map(item=>item.id===current.id?{
-       ...item,due,pending:{before:item.pending?.before??item.review,
+       ...item,due,pending:item.local?undefined:{before:item.pending?.before??item.review,
         after:[recalled?'✅ La sé':'🔁 Repasar',sheetDate(due)]}
       }:item);
       const results=[...practice.results,{term:current.term,recalled}];
