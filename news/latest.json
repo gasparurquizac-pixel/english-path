@@ -1,14 +1,14 @@
 {
   "version": 1,
   "selectionDay": "2026-12-04",
-  "checkedAt": "2026-12-04T07:19:49.491Z",
+  "checkedAt": "2026-12-04T19:42:55.481Z",
   "article": {
-    "id": "https://science.nasa.gov/earth/earth-observatory/major-storm-soaks-southern-california/",
-    "title": "Major Storm Soaks Southern California",
-    "url": "https://science.nasa.gov/earth/earth-observatory/major-storm-soaks-southern-california/",
+    "id": "https://www.nasa.gov/image-article/artemis-iii-crew-inspects-orion/",
+    "title": "Artemis III Crew Inspects Orion",
+    "url": "https://www.nasa.gov/image-article/artemis-iii-crew-inspects-orion/",
     "publisher": "NASA",
-    "publishedAt": "2026-12-04T05:01:00.000Z",
-    "excerpt": "A low-pressure system intensified over record-warm coastal waters and delivered extreme rainfall to coastal, mountain, and desert regions.",
+    "publishedAt": "2026-12-04T17:19:39.000Z",
+    "excerpt": "In this Nov. 17, 2026, photo, NASA astronauts Randy Bresnick (left) and Frank Rubio (middle left), ESA (European Space Agency) astronaut Luca Parmitano (middle right), and NASA astronaut Andre Douglas (right) smile as they inspect an Orion spacecraft window panel.",
     "textKind": "publisher-excerpt",
     "feed": "https://www.nasa.gov/feed/"
   }
