@@ -228,8 +228,14 @@
   const drawn=/^(shared|challenging|grandson|sink\s*\/\s*sank|measured|umbrella|draft|glow|thought)$/;
   const entries=Object.values(saved.board||{}).filter(entry=>!scene||drawn.test(identity(entry.term)));
   if(scene&&!entries.length){container.hidden=true;return;}
+  const groups=new Map();
+  for(const entry of entries){
+   const term=identity(entry.term);
+   if(!groups.has(term))groups.set(term,[]);
+   groups.get(term).push(entry);
+  }
   const summary=document.createElement('summary');
-  summary.textContent='Mi pizarrón · '+entries.length;
+  summary.textContent='Mi pizarrón · '+groups.size;
   if(!scene)container.append(summary);
   const wall=document.createElement('div');
   wall.className='pv-chalk-wall';
@@ -241,10 +247,13 @@
    ['key','🔑'],['house','⌂'],['apple','🍎'],['cat','🐈'],['dog','🐕']
   ]);
   if(!scene)wall.style.cssText='display:flex;flex-wrap:wrap;align-items:end;gap:22px;background:radial-gradient(ellipse at top,#305046,#182c26);border:5px solid #836b50;padding:24px;color:#fff4d5';
-  const caption=document.createElement('p');
+  const caption=document.createElement('div');
+  caption.className='pv-chalk-caption';
   caption.setAttribute('role','status');
   if(scene)container.classList.add('vocab-scene');
-  for(const entry of scene?[...new Map(entries.map(entry=>[identity(entry.term),entry])).values()].slice(-3).reverse():entries){
+  const visible=scene?[...groups.values()].slice(-3).reverse():groups.values();
+  for(const meanings of visible){
+   const [entry]=meanings;
    const tile=document.createElement('button');
    tile.type='button';
    tile.lang='en';
@@ -310,7 +319,24 @@
    }else if(drawing.textContent)tile.append(drawing);
    tile.append(entry.term);
    tile.onclick=()=>{
-    caption.textContent=entry.term+' · '+entry.translation+(entry.example?' · '+entry.example:'');
+    caption.replaceChildren();
+    const heading=document.createElement('strong');
+    heading.lang='en';
+    heading.textContent=entry.term;
+    caption.append(heading);
+    const uses=document.createElement('ul');
+    for(const {translation,example} of meanings){
+     const row=document.createElement('li');
+     row.textContent=translation;
+     if(example){
+      const phrase=document.createElement('span');
+      phrase.lang='en';
+      phrase.textContent=' · '+example;
+      row.append(phrase);
+     }
+     uses.append(row);
+    }
+    caption.append(uses);
    };
    wall.append(tile);
   }
