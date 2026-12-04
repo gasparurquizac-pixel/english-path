@@ -364,6 +364,28 @@ body::after{background-image:radial-gradient(rgba(120,155,137,.17) .55px,transpa
 .pv-chalk-caption:not(:empty){padding:12px 4px 0}
 .pv-chalk-caption ul{margin:6px 0;padding-inline-start:20px}
 </style>
+<style>
+:where(button,a,summary,input,textarea,select):focus-visible{outline:2px solid #63ae87;outline-offset:3px}
+html[data-theme="dark"] :where(button,a,summary,input,textarea,select):focus-visible{outline-color:#9be0b8}
+.focus-bar{max-width:42rem;margin:0 auto 24px;display:flex;gap:14px;align-items:center}
+.focus-bar button{order:1;min-width:44px;border-radius:50%;font-size:1.35rem}
+.focus-bar progress{flex:1;height:6px;accent-color:#69b992}
+.focus-session .klevy-masthead,.focus-session #simple-nav,.focus-session #simple-back,.focus-session footer,.focus-session .klevy-growth,.focus-session #pv-status,.focus-session #pv-count,.focus-session #pv-cloud,.focus-session #pv-chalkboard,.focus-session .pv-sheet-tools{display:none!important}
+.focus-session #app{max-width:42rem;margin:auto}
+.focus-session [data-simple-screen="personal-vocabulary"]>h2,.focus-session [data-simple-screen="personal-vocabulary"]>.study-kicker{display:none}
+.focus-session .ep-q,.focus-session #pv-practice{min-height:220px}
+.focus-session .options button,.focus-session #pv-practice button{min-height:48px}
+.route-result{border-radius:16px;padding:12px 16px;background:var(--lifted)}
+.today-shortcut::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);justify-self:end;align-self:center;position:absolute;inset-inline-end:18px}
+.today-shortcut{position:relative;padding-inline-end:36px}
+@media(min-width:900px){html body main [data-simple-screen="today"].panel{max-width:760px;margin-inline:auto}}
+@media(min-width:1181px){.klevy-growth.plant{width:182px;filter:drop-shadow(0 12px 17px #60aa7838)}}
+@media(prefers-reduced-motion:no-preference){.focus-session .ep-q{animation:klevy-rise .24s ease-out}}
+</style>
+<style>
+.plant-link{display:none}
+@media(min-width:1181px){.plant-link{display:block;position:fixed;right:max(20px,calc((100vw - 1160px)/4));bottom:8px;width:182px;height:140px;border:0;background:transparent;z-index:0}.focus-session .plant-link{display:none}}
+</style>
 </head>
 <body>
 <svg class="klevy-growth plant" data-stage="0" viewBox="0 0 120 170" aria-hidden="true">
@@ -377,6 +399,7 @@ body::after{background-image:radial-gradient(rgba(120,155,137,.17) .55px,transpa
  <rect fill="#33705a" x="30" y="112" width="60" height="10" rx="5"/>
  <ellipse class="plant-seed" cx="60" cy="108" rx="5" ry="3" fill="#dab57e"/>
 </svg>
+<button class="plant-link" type="button" aria-label="Ver crecimiento de mi planta" title="Ver crecimiento de mi planta"></button>
 <main>
 <div class="klevy-masthead">
 <header>
@@ -558,10 +581,12 @@ const level=document.querySelector("#level");
   const count=getStreak();
   plant.dataset.stage=count>=7?'3':count>=3?'2':count?'1':'0';
   const badge=document.querySelector('#header-streak');
+  const growth=document.querySelector('#learning-growth');
+  if(growth)growth.textContent=count>=7?'Flor · Alcanzaste 7 días consecutivos.':(count===0?'Semilla':count<3?'Brote':'Planta')+' · '+((count===0?1:count<3?3:7)-count)+' para la próxima etapa (días consecutivos).';
   if(badge){badge.textContent=getStreak();badge.title='Racha de práctica: '+getStreak()+' días';badge.setAttribute('aria-label',badge.title);}
 
  }
- window.klevyPracticeDays={record,week,celebrate};
+ window.klevyPracticeDays={record,week,celebrate,grow};
  document.addEventListener('DOMContentLoaded',grow);
  window.addEventListener('klevy:productive-completed',record);
 })();
@@ -755,7 +780,7 @@ window.addEventListener("pagehide",stopVoice);
 <script src="js/speaking-writing.js?v=corrections"></script>
 
 
-<script src="js/daily-review.js"></script>
+<script src="js/daily-review.js?v=focus"></script>
 
 
 <script src="js/dictionary.js?v=5"></script>
@@ -767,7 +792,7 @@ window.addEventListener("pagehide",stopVoice);
 <script src="js/varied-tasks.js"></script>
 <script src="js/varied-practice.js"></script>
 
-<script src="js/personal-vocabulary.js?v=19"></script>
+<script src="js/personal-vocabulary.js?v=20"></script>
 <script>
 (()=>{
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -785,7 +810,9 @@ function menuButton(id,title,subtitle){return `<button class="simple-choice" id=
 function today(){busy=true;cleanup();group='today';oldDaily();const plan=window.klevyDaily.getPlan(),answered=plan.items.filter(x=>plan.answers[x.type+':'+x.index]).length;
 const actions={review:document.querySelector('#daily-start')?.onclick,speaking:document.querySelector('#daily-speaking')?.onclick,writing:document.querySelector('#daily-writing')?.onclick};
 const done=Number(answered===plan.items.length)+Number(plan.speakingDone)+Number(plan.writingDone),next=answered<plan.items.length?'review':!plan.speakingDone?'speaking':!plan.writingDone?'writing':'complete';
-const messages={review:['Retomá lo aprendido',`${answered?`${answered} de ${plan.items.length} preguntas respondidas. `:''}Una sesión breve de preguntas de tu ruta y repasos pendientes.`,answered?'Continuar mi ruta':'Practicar mi ruta'],speaking:['Una respuesta en voz alta','Prepará tus ideas, respondé y escuchate. Elegí una cosa para mejorar.','Empezar práctica oral'],writing:['Dale forma a una idea','Escribí o retomá un borrador. Después revisalo con una guía.','Ir a mi texto'],complete:['Por hoy, objetivo cumplido','Terminaste la propuesta de hoy. Podés descansar o elegir otra actividad.','Explorar actividades']};const [title,text,label]=messages[next];
+const remaining=plan.items.filter(x=>!plan.answers[x.type+':'+x.index]);
+const recap=remaining.reduce((n,item)=>n+Number(!!state.practice[`${state.level}:${item.type}:${item.index}`]),0);
+const messages={review:['Retomá lo aprendido',`${remaining.length} preguntas pendientes · ~${Math.max(1,Math.ceil(remaining.length*.65))} min · ${recap} de repaso y ${remaining.length-recap} nuevas`,`${answered?'Continuar':'Empezar'} (${remaining.length})`],speaking:['Una respuesta en voz alta','Prepará tus ideas, respondé y escuchate. Elegí una cosa para mejorar.','Empezar práctica oral'],writing:['Dale forma a una idea','Escribí o retomá un borrador. Después revisalo con una guía.','Ir a mi texto'],complete:['Por hoy, objetivo cumplido','Terminaste la propuesta de hoy. Podés descansar o elegir otra actividad.','Explorar actividades']};const [title,text,label]=messages[next];
 const vocabResume=window.klevyVocabulary?.resume();
 page('today','Tu práctica de hoy','',`<div class="today-layout">
  <div class="simple-today">
@@ -819,7 +846,7 @@ if(quick)quick.onclick=()=>openVocabulary(true,true);
 document.querySelector('#today-start').onclick=()=>{if(next==='complete'){explore();top();return}cleanup();actions[next]?.();screen=next==='review'?'daily-question':next;group='today';decorate();top()};goBack('',null);busy=false;mark()}
 function explore(){cleanup();group='explore';parent='explore';page('explore','¿Qué querés practicar?','Elegí una forma de usar tu inglés.',`<div class="simple-menu explore-cards">${menuButton('explore-context','Situaciones reales','Leer, escuchar y responder en contexto.')}${menuButton('explore-varied','Práctica variada','Completar, corregir, escuchar, escribir y hablar.')}${menuButton('explore-conversation','Conversaciones guiadas','Escuchar, responder y practicar una repregunta.')}</div><details class="simple-details"><summary>Más formas de practicar</summary><div class="simple-menu">${menuButton('explore-route','Ruta de estudio','Entender un tema y llevarlo a la práctica.')}${menuButton('explore-skills','Por habilidad','Gramática, vocabulario, lectura o escucha.')}${menuButton('explore-production','Hablar y escribir','Elegir una actividad de expresión.')}</div></details>`);document.querySelector('#explore-conversation').onclick=()=>open('conversation');document.querySelector('#explore-context').onclick=()=>open('library');document.querySelector('#explore-varied').onclick=()=>open('varied');document.querySelector('#explore-route').onclick=()=>open('course');document.querySelector('#explore-skills').onclick=()=>open('skills');document.querySelector('#explore-production').onclick=()=>open('production');goBack('',null)}
 function openVocabulary(fromToday=false,quick=false){cleanup();group='learning';parent='learning';page('personal-vocabulary','Mi vocabulario','', '<div id="personal-vocabulary"></div>');goBack(fromToday?'Hoy':'Mi aprendizaje',fromToday?today:learning);window.klevyVocabulary.open(quick);top()}
-function learning(){cleanup();group='learning';parent='learning';const n=Object.keys(state.notebook||{}).length;page('learning','Tu espacio de aprendizaje','Volvé a lo que guardaste y elegí qué reforzar.',`<div class="simple-menu learning-cards">${menuButton('learning-vocabulary','Mi vocabulario','Practicá las expresiones de tu planilla.')}${menuButton('learning-notebook','Mi cuaderno',n?`${n} expresiones guardadas para usar y repasar.`:'Tus palabras y expresiones, en un solo lugar.')}${menuButton('learning-progress','Mi progreso','Ver tu práctica y el avance de tu ruta.')}${menuButton('learning-focus','Puntos a reforzar','Retomar los temas con errores pendientes.')}</div><section class="learning-setting"><div id="learning-level"></div><p class="simple-note">Este nivel guía tu práctica de Hoy.</p></section>`);document.querySelector('#learning-level').append(level.closest('label'));document.querySelector('#learning-notebook').onclick=()=>open('notebook');document.querySelector('#learning-progress').onclick=stats;document.querySelector('#learning-focus').onclick=focus;document.querySelector('#learning-vocabulary').onclick=()=>openVocabulary();goBack('',null)}
+function learning(){cleanup();group='learning';parent='learning';const n=Object.keys(state.notebook||{}).length;page('learning','Tu espacio de aprendizaje','Volvé a lo que guardaste y elegí qué reforzar.',`<div class="simple-menu learning-cards">${menuButton('learning-vocabulary','Mi vocabulario','Practicá las expresiones de tu planilla.')}${menuButton('learning-notebook','Mi cuaderno',n?`${n} expresiones guardadas para usar y repasar.`:'Tus palabras y expresiones, en un solo lugar.')}${menuButton('learning-progress','Mi progreso','Ver tu práctica y el avance de tu ruta.')}${menuButton('learning-focus','Puntos a reforzar','Retomar los temas con errores pendientes.')}</div><section class="learning-setting"><div id="learning-level"></div><p class="simple-note">Este nivel guía tu práctica de Hoy.</p></section>`);document.querySelector('#learning-level').append(level.closest('label'));const growth=document.createElement('p');growth.id='learning-growth';growth.tabIndex=-1;document.querySelector('.learning-setting').after(growth);window.klevyPracticeDays.grow();document.querySelector('#learning-notebook').onclick=()=>open('notebook');document.querySelector('#learning-progress').onclick=stats;document.querySelector('#learning-focus').onclick=focus;document.querySelector('#learning-vocabulary').onclick=()=>openVocabulary();goBack('',null)}
 function open(name){cleanup();screen=name;parent=group==='learning'?'learning':'explore';
 if(name==='listening'){group='explore';window.klevyListening.hub()}
 if(name==='conversation'){group='explore';window.klevyConversations.hub()}
@@ -896,4 +923,60 @@ document.head.append(style);window.klevySimple={today,explore,learning,open,stat
 
 <script src="js/comfort.js?v=4"></script>
 <script src="backup.js?v=1" defer></script>
+<script>
+(()=>{
+ const root=document.querySelector('#app'), bar=document.createElement('div');
+ bar.className='focus-bar';
+ bar.hidden=true;
+ bar.innerHTML='<button type="button" aria-label="Salir de la sesión" title="Salir de la sesión">×</button><progress aria-label="Progreso de la sesión"></progress>';
+ root.before(bar);
+ document.querySelector('.plant-link')?.addEventListener('click',()=>{
+  document.querySelector('#nav-learning').click();
+  document.querySelector('#learning-growth')?.focus();
+ });
+ const close=bar.querySelector('button'), progress=bar.querySelector('progress');
+ close.onclick=()=>{
+  window.speechSynthesis?.cancel();
+  if(root.querySelector('[data-simple-screen="personal-vocabulary"]'))document.querySelector('#simple-back')?.click();
+  else document.querySelector('#nav-today').click();
+ };
+ function refresh(){
+  const vocab=root.querySelector('#pv-practice[data-session-total]');
+  const route=root.querySelector('.ep-q')&&session?.dailyKey;
+  const productive=root.querySelector('#prod-save-speaking,#prod-finish-writing')&&root.dataset.simpleGroup==='today';
+  const active=!!(vocab||route||productive);
+  document.body.classList.toggle('focus-session',active);
+  bar.hidden=!active;
+  progress.max=vocab?Number(vocab.dataset.sessionTotal):route?session.ids.length:1;
+  progress.value=vocab?Number(vocab.dataset.sessionPosition):route?session.index:0;
+ }
+ new MutationObserver(refresh).observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['data-simple-group']});
+ document.addEventListener('keydown',event=>{
+  if(bar.hidden||event.repeat||event.defaultPrevented)return;
+  if(event.key==='Escape'){event.preventDefault();close.click();return}
+  if(event.target.closest?.('input,textarea,button,select,[contenteditable]'))return;
+  const selectors={ArrowLeft:'[data-recall="no"]',ArrowRight:'[data-recall="yes"]',' ':'#next,.ep-next,#pv-practice button.primary'};
+  const target=selectors[event.key]&&root.querySelector(selectors[event.key]);
+  if(target&&!target.disabled){event.preventDefault();target.click()}
+ });
+ window.addEventListener('klevy:route-finished',event=>{
+  window.klevyPracticeDays?.celebrate();
+  requestAnimationFrame(()=>{
+   const host=root.querySelector('[data-simple-screen="today"]');
+   if(!host)return;
+   const result=document.createElement('p');
+   result.className='route-result';
+   result.setAttribute('role','status');
+   result.textContent='Repaso completado · '+event.detail.score+' de '+event.detail.total+' aciertos';
+   host.querySelector('.today-layout').before(result);
+  });
+ });
+ if('serviceWorker' in navigator&&location.protocol==='https:'){
+  navigator.serviceWorker.register('./klevy-sw.js').then(()=>navigator.serviceWorker.ready).then(registration=>{
+   registration.active?.postMessage({type:'CACHE_APP',assets:[location.href,...Array.from(document.scripts).filter(script=>script.src).map(script=>script.src),new URL('manifest.webmanifest?v=1',location.href).href,new URL('icons/klevy-192-v1.png',location.href).href,new URL('icons/klevy-512-v1.png',location.href).href]});
+  }).catch(()=>{});
+ }
+ refresh();
+})();
+</script>
 </body></html>
