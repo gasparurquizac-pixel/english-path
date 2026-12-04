@@ -126,7 +126,7 @@ if(s.dailyKey){const p=state.daily.plans[s.dailyKey];if(p){p.answers[identity({t
 if(!persist()){const warning=document.createElement('p');warning.textContent='No se pudo guardar esta respuesta en el navegador. La práctica sigue disponible mientras esta página permanezca abierta.';document.querySelector('#feedback').appendChild(warning)}
 };
 const baseFinish=finish;
-finish=function(){if(session?.dailyKey){renderDay('Repaso guardado. Ahora podés practicar una respuesta oral y revisar tu texto.');return}baseFinish()};
+finish=function(){if(session?.dailyKey){const result={score:session.score,total:session.ids.length};renderDay('Repaso guardado.');window.dispatchEvent(new CustomEvent('klevy:route-finished',{detail:result}));return}baseFinish()};
 for(const id of ['study-route','home','productive-nav','progress']){
 const navEl=document.querySelector('#'+id),old=navEl.onclick;
 navEl.onclick=event=>{onDaily=false;button.removeAttribute('aria-current');return old?.(event)};
