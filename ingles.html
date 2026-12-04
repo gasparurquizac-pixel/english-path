@@ -234,13 +234,60 @@ main .simple-page details:is(.simple-details,#pv-chalkboard,#pv-sheet-config)>su
 }
 main .simple-page details[open]:is(.simple-details,#pv-chalkboard,#pv-sheet-config)>summary::after{transform:rotate(225deg)}
 </style>
+<style>
+main [data-simple-screen="today"].panel{padding:0;background:none;box-shadow:none;backdrop-filter:none}
+.klevy-growth{right:clamp(14px,5vw,80px);bottom:0;width:clamp(130px,14vw,220px);height:clamp(200px,44vh,430px);opacity:.48}
+.klevy-growth i{width:30%;height:10%}
+.klevy-growth[data-stage="seed"]::before{width:19px;height:12px;inset:auto auto 8% 48%;background:currentColor}
+.klevy-growth[data-stage="sprout"]::before{top:76%}
+.klevy-growth[data-stage="leaf"]::before{top:50%}
+#header-greeting{display:inline-block;margin-right:8px}
+#header-streak{display:inline-block;border-radius:999px;padding:2px 8px;background:rgba(105,169,137,.2);font-weight:800}
+.klevy-masthead #reading-tools button:is([aria-label="Diccionario"],#appearance-open){width:46px;height:46px;padding:0;border:0;border-radius:50%;background:rgba(105,169,137,.18);font-size:1.16rem}
+body #simple-nav{position:relative;isolation:isolate;gap:0;padding:4px;border-radius:999px;background:rgba(105,169,137,.16)}
+#simple-nav::before{content:"";position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/3);border-radius:999px;background:#9ad5af;transform:translateX(calc(var(--nav-index,0)*100%));transition:transform .2s;z-index:-1}
+html body #simple-nav button{border:0;background:transparent;box-shadow:none;border-radius:999px}
+html body #simple-nav button[aria-current="page"]{background:transparent;color:#163327;font-weight:900}
+#simple-nav button span{margin-inline-end:6px}
+#today-start{border-radius:999px;background:linear-gradient(135deg,#a7e3be,#71c59a);color:#123327;font-weight:900;box-shadow:0 8px 24px #6cc79a44;transition:transform .15s}
+#today-start:active{transform:scale(.97)}
+.today-shortcuts{align-content:stretch;height:100%}
+.today-shortcut::before{content:"▤" / "";font-size:1.2rem;color:var(--progress-fill)}
+#today-corrections::before{content:"✎" / ""}
+.today-shortcut progress{width:100%;height:7px;accent-color:var(--progress-fill)}
+main #news-daily{border-inline-start:3px solid #78ae91}
+main [data-simple-screen="today"] .simple-details:not(#news-daily){border-inline-start:3px solid #9c9bd3}
+main [data-simple-screen="today"] .practice-week{border-inline-start:3px solid #c9a875}
+.news-preview{font-size:.85rem;font-weight:500;overflow-wrap:anywhere}
+.weekly-dots i{display:grid;place-items:center;width:1.28rem;height:1.28rem;font-size:.65rem;font-style:normal;color:#153126}
+.weekly-dots .current{outline:2px solid var(--progress-fill);outline-offset:2px}
+html{scrollbar-width:thin}
+.pv-skeleton::before{content:"";display:block;width:min(240px,100%);height:12px;border-radius:999px;background:rgba(105,169,137,.32)}
+@keyframes klevy-rise{from{opacity:0;transform:translateY(8px)}}
+@keyframes klevy-flip{from{opacity:0;transform:perspective(600px) rotateY(-20deg)}}
+@media(prefers-reduced-motion:no-preference){
+ .today-layout .simple-today,.today-shortcut{animation:klevy-rise .36s both}
+ .today-shortcut:first-child{animation-delay:.07s}
+ .today-shortcut:nth-child(2){animation-delay:.14s}
+ .pv-flip{animation:klevy-flip .28s ease-out}
+}
+@media(max-width:680px){
+ main{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+ body #simple-nav{position:fixed;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));margin:0;z-index:20;background:#e2f0e7;box-shadow:0 6px 24px #14292044}
+ html[data-theme="dark"] body #simple-nav{background:#263f34}
+ #simple-nav button span{display:block;margin:0}
+ .weekly-dots{gap:3px}.weekly-dots i{width:.94rem;height:.94rem}
+ .klevy-growth{opacity:.33}
+}
+@media(prefers-reduced-motion:reduce){#simple-nav::before,#today-start{transition:none}}
+</style>
 </head>
 <body>
 <div class="klevy-growth" aria-hidden="true"><i hidden style="--leaf-height:15%;--leaf-turn:42deg;--leaf-side:right"></i><i hidden style="--leaf-height:25%;--leaf-turn:-42deg;--leaf-side:left"></i><i hidden style="--leaf-height:35%;--leaf-turn:42deg;--leaf-side:right"></i><i hidden style="--leaf-height:45%;--leaf-turn:-42deg;--leaf-side:left"></i><i hidden style="--leaf-height:55%;--leaf-turn:42deg;--leaf-side:right"></i><i hidden style="--leaf-height:65%;--leaf-turn:-42deg;--leaf-side:left"></i><i hidden style="--leaf-height:75%;--leaf-turn:42deg;--leaf-side:right"></i><i hidden style="--leaf-height:85%;--leaf-turn:-42deg;--leaf-side:left"></i></div>
 <main>
 <div class="klevy-masthead">
 <header>
-<div><h1 class="klevy-brand"><img src="icons/klevy-192-v1.png" width="40" height="40" alt="">Klevy</h1><small lang="en">A little every day.</small></div>
+<div><h1 class="klevy-brand"><img src="icons/klevy-192-v1.png" width="40" height="40" alt="">Klevy</h1><small id="header-greeting"></small><span id="header-streak" aria-label="Racha de práctica"></span></div>
 
 </header>
 </div>
@@ -383,17 +430,14 @@ const level=document.querySelector("#level");
   const days=read(),today=dateKey(new Date());
   if(days.has(today))return;
   days.add(today);
-  try{localStorage.setItem(key,JSON.stringify([...days]));grow()}catch{}
+  try{localStorage.setItem(key,JSON.stringify([...days]));grow();celebrate()}catch{}
  }
  function week(){
   const days=read(),now=new Date();
   const dates=Array.from({length:7},(_,i)=>new Date(now.getFullYear(),now.getMonth(),now.getDate()-6+i));
   const count=dates.filter(date=>days.has(dateKey(date))).length;
-  const cursor=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-  if(!days.has(dateKey(cursor)))cursor.setDate(cursor.getDate()-1);
-  let streak=0;
-  while(days.has(dateKey(cursor))){streak++;cursor.setDate(cursor.getDate()-1)}
-  const dots=dates.map(date=>'<i class="'+(days.has(dateKey(date))?'filled':'')+'"></i>').join('');
+  const streak=getStreak(days,now);
+  const dots=dates.map(date=>'<i class="'+(days.has(dateKey(date))?'filled ':'')+(dateKey(date)===dateKey(now)?'current':'')+'">'+'DLMXJVS'[date.getDay()]+'</i>').join('');
   const items=dates.map(date=>{
    const practiced=days.has(dateKey(date));
    const label=date.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'});
@@ -402,14 +446,34 @@ const level=document.querySelector("#level");
   }).join('');
   return '<details class="practice-week"><summary><span class="weekly-ring" style="--weekly-progress:'+count/7*100+'%" aria-hidden="true"></span><span class="weekly-label">Días de práctica <span class="weekly-streak">Racha · '+streak+(streak===1?' día':' días')+'</span></span><span class="weekly-dots" aria-hidden="true">'+dots+'</span><span class="step-status">'+count+' de los últimos 7 días</span></summary><ul>'+items+'</ul><p class="practice-detail" role="status">Elegí un día para ver su estado.</p></details>';
  }
+ function getStreak(days=read(),now=new Date()){
+  const cursor=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  if(!days.has(dateKey(cursor)))cursor.setDate(cursor.getDate()-1);
+  let streak=0;
+  while(days.has(dateKey(cursor))){streak++;cursor.setDate(cursor.getDate()-1)}
+  return streak;
+ }
+ function celebrate(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const plant=document.querySelector('.klevy-growth');
+  plant?.animate([{scale:1},{scale:1.09},{scale:1}],{duration:650,easing:'ease-out'});
+  navigator.vibrate?.(30);
+ }
  function grow(){
   const plant=document.querySelector('.klevy-growth');
   if(!plant)return;
-  const count=Math.min(read().size,8);
+  const count=Math.min(getStreak(),8);
+  plant.dataset.stage=count===0?'seed':count===1?'sprout':count<4?'leaf':'plant';
+  const badge=document.querySelector('#header-streak');
+  if(badge)badge.textContent='🔥 '+getStreak();
   plant.querySelectorAll('i').forEach((leaf,index)=>{leaf.hidden=index>=count});
  }
- window.klevyPracticeDays={record,week};
- document.addEventListener('DOMContentLoaded',grow);
+ window.klevyPracticeDays={record,week,celebrate};
+ document.addEventListener('DOMContentLoaded',()=>{
+  const hour=new Date().getHours();
+  document.querySelector('#header-greeting').textContent=hour<12?'Buen día':hour<20?'Buenas tardes':'Buenas noches';
+  grow();
+ });
  window.addEventListener('klevy:productive-completed',record);
 })();
 </script>
@@ -614,18 +678,18 @@ window.addEventListener("pagehide",stopVoice);
 <script src="js/varied-tasks.js"></script>
 <script src="js/varied-practice.js"></script>
 
-<script src="js/personal-vocabulary.js?v=17"></script>
+<script src="js/personal-vocabulary.js?v=18"></script>
 <script>
 (()=>{
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const root=document.querySelector('#app'),legacy=document.querySelector('nav');legacy.id='legacy-nav';legacy.hidden=true;
-const mainNav=document.createElement('nav');mainNav.id='simple-nav';mainNav.setAttribute('aria-label','Navegación principal');mainNav.innerHTML='<button id="nav-today">Hoy</button><button id="nav-explore">Explorar</button><button id="nav-learning">Mi aprendizaje</button>';legacy.before(mainNav);
+const mainNav=document.createElement('nav');mainNav.id='simple-nav';mainNav.setAttribute('aria-label','Navegación principal');mainNav.innerHTML='<button id="nav-today"><span aria-hidden="true">⌂</span>Hoy</button><button id="nav-explore"><span aria-hidden="true">✦</span>Explorar</button><button id="nav-learning"><span aria-hidden="true">▤</span>Mi aprendizaje</button>';legacy.before(mainNav);
 const back=document.createElement('button');back.id='simple-back';back.className='simple-back';back.hidden=true;root.before(back);
 let group='today',screen='today',parent='explore',busy=false,scheduled=false;
 const oldDaily=window.klevyDaily.renderDay;
 function cleanup(){window.klevyNews?.cancel();window.klevyListening?.cancel();window.klevyConversations?.cancel();window.klevyVariedPractice.cancel?.();window.klevyProductive.cleanup();window.klevyWordHelp?.close();root.querySelectorAll('audio').forEach(a=>a.pause());stopVoice()}
 function top(){window.scrollTo({top:0,behavior:'instant'})}
-function mark(){root.dataset.simpleGroup=group;for(const b of mainNav.querySelectorAll('button')){const active=b.id==='nav-'+group;if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}document.title='Klevy · '+({today:'Hoy',explore:'Explorar',learning:'Mi aprendizaje'}[group]||'Inglés')}
+function mark(){mainNav.style.setProperty('--nav-index',Math.max(0,['today','explore','learning'].indexOf(group)));root.dataset.simpleGroup=group;for(const b of mainNav.querySelectorAll('button')){const active=b.id==='nav-'+group;if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}document.title='Klevy · '+({today:'Hoy',explore:'Explorar',learning:'Mi aprendizaje'}[group]||'Inglés')}
 function goBack(label,action){back.hidden=!label;back.textContent=label?'← '+label:'';back.onclick=()=>{cleanup();action?.();top()}}
 function page(name,title,subtitle,body){screen=name;root.innerHTML=`<section class="panel simple-page" data-simple-screen="${name}"><p class="study-kicker">${state.level} · ${group==='learning'?'MI APRENDIZAJE':group==='today'?'HOY':'EXPLORAR'}</p><h2>${E(title)}</h2>${subtitle?`<p class="simple-intro">${E(subtitle)}</p>`:''}${body}</section>`;mark()}
 function menuButton(id,title,subtitle){return `<button class="simple-choice" id="${id}"><span><strong>${E(title)}</strong><small>${E(subtitle)}</small></span><span aria-hidden="true">→</span></button>`}
@@ -636,12 +700,12 @@ const messages={review:['Retomá lo aprendido',`${answered?`${answered} de ${pla
 const vocabResume=window.klevyVocabulary?.resume();
 page('today','Tu práctica de hoy','',`<div class="today-layout">
  <div class="simple-today">
-  <ul class="today-steps" aria-label="Progreso de hoy">${[['Repasar',answered===plan.items.length],['Hablar',plan.speakingDone],['Escribir',plan.writingDone]].map(([name,complete])=>`<li class="${complete?'step-complete':''}"><span aria-hidden="true">${complete?'✓':'○'}</span> ${name}<span class="step-status"> · ${complete?'Completo':'Pendiente'}</span></li>`).join('')}</ul>
+  <ul class="today-steps" aria-label="Progreso de hoy">${[['Repasar',answered===plan.items.length],['Hablar',plan.speakingDone],['Escribir',plan.writingDone]].map(([name,complete])=>`<li class="${complete?'step-complete':''}"><span aria-hidden="true">${complete?'✓':({Repasar:'↻',Hablar:'◉',Escribir:'✎'}[name])}</span> ${name}<span class="step-status"> · ${complete?'Completo':'Pendiente'}</span></li>`).join('')}</ul>
   <h3>${title}</h3><p>${E(text)}</p>
   <button class="primary simple-main" id="today-start">${label}</button>
  </div>
  <div class="today-shortcuts">
-  ${vocabResume?`<button class="today-shortcut" id="today-vocab-resume" type="button"><strong>Continuar vocabulario</strong><span>Tarjeta ${vocabResume.position} de ${vocabResume.total}</span></button>`:window.klevyVocabulary?'<button class="today-shortcut" id="today-vocab-quick" type="button"><strong>Repasar vocabulario</strong><span>Hasta 5 expresiones de tu planilla</span></button>':''}
+  ${vocabResume?`<button class="today-shortcut" id="today-vocab-resume" type="button"><strong>Continuar vocabulario</strong><span>Tarjeta ${vocabResume.position} de ${vocabResume.total}</span><progress max="${vocabResume.total}" value="${vocabResume.position}" aria-label="Posición en el repaso"></progress></button>`:window.klevyVocabulary?'<button class="today-shortcut" id="today-vocab-quick" type="button"><strong>Repasar vocabulario</strong><span>Hasta 5 expresiones de tu planilla</span></button>':''}
   <button class="today-shortcut" id="today-corrections" type="button"><strong>Mis errores frecuentes</strong><span>Practicá las frases que corregiste</span></button>
  </div>
 </div><details class="simple-details"><summary>Ver mi plan de hoy</summary>${state.daily.archivedPlans?.[plan.date+":"+state.level+":v1"]?'<p class="simple-note">El plan se actualizó con preguntas revisadas. Tu propuesta anterior y sus respuestas se conservan en el historial.</p>':""}<ol class="simple-plan"><li>${answered===plan.items.length?'✓ ':''}Repasar preguntas · ${answered}/${plan.items.length}</li><li>${plan.speakingDone?'✓ ':''}Practicar una respuesta oral</li><li>${plan.writingDone?'✓ ':''}Escribir y revisar</li></ol><p class="simple-note">Se guarda en este navegador. Podés hacer una parte y seguir después.</p></details>${window.klevyPracticeDays.week()}`);
@@ -739,8 +803,8 @@ document.head.append(style);window.klevySimple={today,explore,learning,open,stat
 <script src="js/listening-materials.js"></script>
 <script src="js/listening.js"></script>
 
-<script src="js/news.js?v=2"></script>
+<script src="js/news.js?v=3"></script>
 
-<script src="js/comfort.js?v=2"></script>
+<script src="js/comfort.js?v=3"></script>
 <script src="backup.js?v=1" defer></script>
 </body></html>
