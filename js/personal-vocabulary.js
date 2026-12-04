@@ -510,15 +510,24 @@
    solution.lang=gap||reverse?'en':'es';
    solution.textContent=gap||reverse?current.term:current.translation;
    answer.append(label,solution);
-   if('speechSynthesis' in window)action('Escuchar pronunciación',()=>{
-    const speech=new SpeechSynthesisUtterance(current.term);
-    speech.lang='en-AU';
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(speech);
-   });
+   if(gap||reverse){
+    const ipa=window.klevyPronunciation?.ipa(current.term);
+    if(ipa){
+     const phonetics=document.createElement('span');
+     phonetics.className='word-ipa';
+     phonetics.textContent=ipa;
+     answer.append(phonetics);
+    }
+   }
+   const audioText=gap||reverse?current.term:current.example||current.term;
+   if('speechSynthesis' in window){
+    action('Escuchar',()=>window.klevyPronunciation?.speak(audioText));
+    action('Escuchar lento',()=>window.klevyPronunciation?.speak(audioText,.72));
+   }
    answer.id='pv-answer';answer.tabIndex=-1;
    if(current.example){
-    const example=element('p','Ejemplo: ');
+    const example=element('blockquote','', 'en');
+    example.className='language-example';
     const phrase=document.createElement('span');
     phrase.lang='en';
     const match=current.example.toLowerCase().indexOf(current.term.toLowerCase());
