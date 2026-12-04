@@ -281,13 +281,61 @@ html{scrollbar-width:thin}
 }
 @media(prefers-reduced-motion:reduce){#simple-nav::before,#today-start{transition:none}}
 </style>
+<style>
+html body main #reading-tools [aria-label="Diccionario"]::before{content:"";display:inline-block;width:19px;height:19px;margin:0;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%204h6l3%202%203-2h6v15h-6l-3%202-3-2H3z%20M12%206v15%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+html body main #appearance-open::before{content:"";display:inline-block;width:19px;height:19px;margin:0;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%203a9%209%200%201%200%200%2018%209%209%200%200%200%200-18z%20M12%203v18%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+html body main #nav-today::before{content:"";display:inline-block;width:19px;height:19px;margin:0;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%2011l9-8%209%208v10h-6v-6H9v6H3z%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+html body main #nav-explore::before{content:"";display:inline-block;width:19px;height:19px;margin:0;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%203a9%209%200%201%200%200%2018%209%209%200%200%200%200-18z%20M15%209l-2%204-4%202%202-4z%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+html body main #nav-learning::before{content:"";display:inline-block;width:19px;height:19px;margin:0;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M4%204h16v16H4z%20M8%208h8%20M8%2012h8%20M8%2016h4%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+html body main #news-daily>summary::before{content:"";display:inline-block;width:19px;height:19px;margin:0;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M4%204h16v16H4z%20M8%208h8%20M8%2012h3v4H8z%20M14%2012h3%20M14%2016h3%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+html body main [data-simple-screen="today"] .simple-details:not(#news-daily)>summary::before{content:"";display:inline-block;width:19px;height:19px;margin:0;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M5%204h14v17H5z%20M8%209l1%201%202-2%20M13%209h3%20M8%2015l1%201%202-2%20M13%2015h3%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+html body main .today-shortcut::before{content:"";display:inline-block;width:19px;height:19px;margin:0;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M7%204h13v13H7z%20M4%208v12h12%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+html body main #today-corrections::before{content:"";display:inline-block;width:19px;height:19px;margin:0;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M4%2020l4-1L20%207l-3-3L5%2016z%20M14%207l3%203%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+html body main .today-steps [data-icon="Repasar"]::before{content:"";display:inline-block;width:19px;height:19px;margin:0;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M4%2010a8%208%200%201%201%201%207%20M4%204v6h6%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+html body main .today-steps [data-icon="Hablar"]::before{content:"";display:inline-block;width:19px;height:19px;margin:0;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M4%205h16v12H9l-5%204z%20M8%209h8%20M8%2013h5%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+html body main .today-steps [data-icon="Escribir"]::before{content:"";display:inline-block;width:19px;height:19px;margin:0;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M4%2020l4-1L20%207l-3-3L5%2016z%20M14%207l3%203%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+html body main .today-steps [data-icon="done"]::before{content:"";display:inline-block;width:19px;height:19px;margin:0;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M5%2012l4%204L19%206%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+html body main #header-streak::before{content:"";display:inline-block;width:19px;height:19px;margin:0;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%2022c-4%200-7-3-7-7%200-3%202-5%204-7%200%203%201%203%202%204%202-3%203-6%202-10%204%203%206%208%206%2013%200%204-3%207-7%207z%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+html body main #pv-chalkboard>summary::before{content:"";display:inline-block;width:19px;height:19px;margin:0;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M4%2020l4-1L20%207l-3-3L5%2016z%20M14%207l3%203%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+html body main #pv-sheet-config>summary::before{content:"";display:inline-block;width:19px;height:19px;margin:0;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M5%204h14v17H5z%20M8%209l1%201%202-2%20M13%209h3%20M8%2015l1%201%202-2%20M13%2015h3%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+html body main #explore-context::before{content:"";display:inline-block;width:19px;height:19px;margin:0;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%203a9%209%200%201%200%200%2018%209%209%200%200%200%200-18z%20M15%209l-2%204-4%202%202-4z%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+html body main #explore-varied::before{content:"";display:inline-block;width:19px;height:19px;margin:0;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M7%204h13v13H7z%20M4%208v12h12%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+html body main #explore-conversation::before{content:"";display:inline-block;width:19px;height:19px;margin:0;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M4%205h16v12H9l-5%204z%20M8%209h8%20M8%2013h5%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+@media(min-width:900px){main{max-width:928px}}
+html body main [data-simple-screen="today"].panel{border:0;outline:0;overflow:visible;margin-top:24px}
+.today-layout{margin-bottom:24px}
+html body main [data-simple-screen="today"] details:is(.simple-details,.practice-week){border:0}
+html body main [data-simple-screen="today"] summary:focus-visible{outline:2px solid var(--progress-fill);outline-offset:3px;border-radius:8px}
+#header-streak,#reading-tools button{display:inline-flex;align-items:center;justify-content:center;gap:5px}
+#header-streak{min-height:36px;color:inherit}
+#simple-nav button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px}
+#news-daily>summary{display:grid!important;grid-template-columns:19px minmax(0,1fr) auto;column-gap:10px}
+#news-daily>summary::before{grid-column:1;grid-row:1}
+#news-daily>summary::after{grid-column:3;grid-row:1}
+#news-daily .news-preview{grid-column:2;grid-row:2;color:inherit;opacity:.82}
+.weekly-ring{display:grid;place-items:center;width:38px;height:38px}
+.weekly-ring b{position:relative;z-index:1;font-size:.8rem}
+.weekly-dots i{width:1.35rem;height:1.35rem;font-size:.72rem;color:#153126}
+html[data-theme="dark"] .weekly-dots i:not(.filled){color:#fff}
+.today-steps li{display:inline-flex;align-items:center;gap:5px}
+.today-steps li[data-current]{background:var(--lifted-hover);border-color:var(--progress-fill);font-weight:800}
+.today-steps li span::before{vertical-align:middle}
+.klevy-growth{bottom:16px;right:max(18px,calc((100vw - 960px)/4));width:clamp(110px,14vw,225px);height:clamp(190px,42vh,420px)}
+.klevy-growth::before{bottom:13%;background:currentColor}
+.klevy-growth::after{content:"";position:absolute;bottom:0;left:30%;width:42%;height:17%;background:currentColor;clip-path:polygon(0 0,100% 0,83% 100%,17% 100%);border-radius:5px}
+.klevy-growth[data-stage="seed"]::before{bottom:19%}
+html{scrollbar-color:#729486 transparent}
+body::after{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;background-image:radial-gradient(rgba(120,155,137,.12) .45px,transparent .65px);background-size:4px 4px}
+@media(max-width:680px){#simple-nav button{flex-direction:column;gap:2px;font-size:.82rem}.weekly-dots{gap:3px}.weekly-dots i{width:.96rem;height:.96rem}.klevy-growth{bottom:78px}}
+@media(max-width:390px){.weekly-dots i:not(.current){font-size:0;width:8px;height:8px}}
+</style>
 </head>
 <body>
 <div class="klevy-growth" aria-hidden="true"><i hidden style="--leaf-height:15%;--leaf-turn:42deg;--leaf-side:right"></i><i hidden style="--leaf-height:25%;--leaf-turn:-42deg;--leaf-side:left"></i><i hidden style="--leaf-height:35%;--leaf-turn:42deg;--leaf-side:right"></i><i hidden style="--leaf-height:45%;--leaf-turn:-42deg;--leaf-side:left"></i><i hidden style="--leaf-height:55%;--leaf-turn:42deg;--leaf-side:right"></i><i hidden style="--leaf-height:65%;--leaf-turn:-42deg;--leaf-side:left"></i><i hidden style="--leaf-height:75%;--leaf-turn:42deg;--leaf-side:right"></i><i hidden style="--leaf-height:85%;--leaf-turn:-42deg;--leaf-side:left"></i></div>
 <main>
 <div class="klevy-masthead">
 <header>
-<div><h1 class="klevy-brand"><img src="icons/klevy-192-v1.png" width="40" height="40" alt="">Klevy</h1><small id="header-greeting"></small><span id="header-streak" aria-label="Racha de práctica"></span></div>
+<div><h1 class="klevy-brand"><img src="icons/klevy-192-v1.png" width="40" height="40" alt="">Klevy</h1><small lang="en">A little every day.</small></div>
 
 </header>
 </div>
@@ -444,7 +492,7 @@ const level=document.querySelector("#level");
    const detail=label+(practiced?' · Práctica registrada':' · Sin práctica registrada');
    return '<li><button type="button" class="'+(practiced?'practiced':'')+'" aria-pressed="false"'+(dateKey(date)===dateKey(now)?' aria-current="date"':'')+' aria-label="'+detail+'">'+date.toLocaleDateString('es-AR',{weekday:'short'})+' '+date.getDate()+(practiced?' ✓':'')+'</button></li>';
   }).join('');
-  return '<details class="practice-week"><summary><span class="weekly-ring" style="--weekly-progress:'+count/7*100+'%" aria-hidden="true"></span><span class="weekly-label">Días de práctica <span class="weekly-streak">Racha · '+streak+(streak===1?' día':' días')+'</span></span><span class="weekly-dots" aria-hidden="true">'+dots+'</span><span class="step-status">'+count+' de los últimos 7 días</span></summary><ul>'+items+'</ul><p class="practice-detail" role="status">Elegí un día para ver su estado.</p></details>';
+  return '<details class="practice-week"><summary><span class="weekly-ring" style="--weekly-progress:'+count/7*100+'%" aria-hidden="true"><b>'+streak+'</b></span><span class="weekly-label">Días de práctica <span class="weekly-streak">Racha · '+streak+(streak===1?' día':' días')+'</span></span><span class="weekly-dots" aria-hidden="true">'+dots+'</span><span class="step-status">'+count+' de los últimos 7 días</span></summary><ul>'+items+'</ul><p class="practice-detail" role="status">Elegí un día para ver su estado.</p></details>';
  }
  function getStreak(days=read(),now=new Date()){
   const cursor=new Date(now.getFullYear(),now.getMonth(),now.getDate());
@@ -465,15 +513,11 @@ const level=document.querySelector("#level");
   const count=Math.min(getStreak(),8);
   plant.dataset.stage=count===0?'seed':count===1?'sprout':count<4?'leaf':'plant';
   const badge=document.querySelector('#header-streak');
-  if(badge)badge.textContent='🔥 '+getStreak();
+  if(badge){badge.textContent=getStreak();badge.title='Racha de práctica: '+getStreak()+' días';badge.setAttribute('aria-label',badge.title);}
   plant.querySelectorAll('i').forEach((leaf,index)=>{leaf.hidden=index>=count});
  }
  window.klevyPracticeDays={record,week,celebrate};
- document.addEventListener('DOMContentLoaded',()=>{
-  const hour=new Date().getHours();
-  document.querySelector('#header-greeting').textContent=hour<12?'Buen día':hour<20?'Buenas tardes':'Buenas noches';
-  grow();
- });
+ document.addEventListener('DOMContentLoaded',grow);
  window.addEventListener('klevy:productive-completed',record);
 })();
 </script>
@@ -683,7 +727,7 @@ window.addEventListener("pagehide",stopVoice);
 (()=>{
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const root=document.querySelector('#app'),legacy=document.querySelector('nav');legacy.id='legacy-nav';legacy.hidden=true;
-const mainNav=document.createElement('nav');mainNav.id='simple-nav';mainNav.setAttribute('aria-label','Navegación principal');mainNav.innerHTML='<button id="nav-today"><span aria-hidden="true">⌂</span>Hoy</button><button id="nav-explore"><span aria-hidden="true">✦</span>Explorar</button><button id="nav-learning"><span aria-hidden="true">▤</span>Mi aprendizaje</button>';legacy.before(mainNav);
+const mainNav=document.createElement('nav');mainNav.id='simple-nav';mainNav.setAttribute('aria-label','Navegación principal');mainNav.innerHTML='<button id="nav-today">Hoy</button><button id="nav-explore">Explorar</button><button id="nav-learning">Mi aprendizaje</button>';legacy.before(mainNav);
 const back=document.createElement('button');back.id='simple-back';back.className='simple-back';back.hidden=true;root.before(back);
 let group='today',screen='today',parent='explore',busy=false,scheduled=false;
 const oldDaily=window.klevyDaily.renderDay;
@@ -700,7 +744,7 @@ const messages={review:['Retomá lo aprendido',`${answered?`${answered} de ${pla
 const vocabResume=window.klevyVocabulary?.resume();
 page('today','Tu práctica de hoy','',`<div class="today-layout">
  <div class="simple-today">
-  <ul class="today-steps" aria-label="Progreso de hoy">${[['Repasar',answered===plan.items.length],['Hablar',plan.speakingDone],['Escribir',plan.writingDone]].map(([name,complete])=>`<li class="${complete?'step-complete':''}"><span aria-hidden="true">${complete?'✓':({Repasar:'↻',Hablar:'◉',Escribir:'✎'}[name])}</span> ${name}<span class="step-status"> · ${complete?'Completo':'Pendiente'}</span></li>`).join('')}</ul>
+  <ul class="today-steps" aria-label="Progreso de hoy">${[['Repasar',answered===plan.items.length],['Hablar',plan.speakingDone],['Escribir',plan.writingDone]].map(([name,complete])=>`<li class="${complete?'step-complete':''}" ${({Repasar:'review',Hablar:'speaking',Escribir:'writing'}[name]===next)?'data-current aria-current="step"':''}><span aria-hidden="true" data-icon="${complete?'done':name}"></span> ${name}<span class="step-status"> · ${complete?'Completo':'Pendiente'}</span></li>`).join('')}</ul>
   <h3>${title}</h3><p>${E(text)}</p>
   <button class="primary simple-main" id="today-start">${label}</button>
  </div>
@@ -805,6 +849,6 @@ document.head.append(style);window.klevySimple={today,explore,learning,open,stat
 
 <script src="js/news.js?v=3"></script>
 
-<script src="js/comfort.js?v=3"></script>
+<script src="js/comfort.js?v=4"></script>
 <script src="backup.js?v=1" defer></script>
 </body></html>
