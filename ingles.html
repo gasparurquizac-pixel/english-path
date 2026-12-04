@@ -386,6 +386,12 @@ html[data-theme="dark"] :where(button,a,summary,input,textarea,select):focus-vis
 .plant-link{display:none}
 @media(min-width:1181px){.plant-link{display:block;position:fixed;right:max(20px,calc((100vw - 1160px)/4));bottom:8px;width:182px;height:140px;border:0;background:transparent;z-index:0}.focus-session .plant-link{display:none}}
 </style>
+<style>
+html body button.plant-link:is(:link,:visited,:hover,:active,:focus),html body button.plant-link{
+ background:transparent!important;border:0!important;box-shadow:none!important
+}
+html body button.plant-link:focus-visible{outline:2px solid #78bf9c;outline-offset:3px}
+</style>
 </head>
 <body>
 <svg class="klevy-growth plant" data-stage="0" viewBox="0 0 120 170" aria-hidden="true">
