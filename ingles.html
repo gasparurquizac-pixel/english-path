@@ -357,6 +357,13 @@ body::after{background-image:radial-gradient(rgba(120,155,137,.17) .55px,transpa
 @keyframes plant-leaf{from{transform:scale(.2);opacity:0}}
 @media(max-width:1180px){.klevy-growth.plant{display:none}}
 </style>
+<style>
+#pv-chalkboard .pv-chalk-wall{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,116px),1fr));align-items:stretch!important;gap:12px!important}
+#pv-chalkboard .pv-chalk-wall button{width:100%;align-content:end;min-height:108px;white-space:normal}
+#pv-chalkboard canvas{max-width:100%;height:auto!important}
+.pv-chalk-caption:not(:empty){padding:12px 4px 0}
+.pv-chalk-caption ul{margin:6px 0;padding-inline-start:20px}
+</style>
 </head>
 <body>
 <svg class="klevy-growth plant" data-stage="0" viewBox="0 0 120 170" aria-hidden="true">
@@ -760,7 +767,7 @@ window.addEventListener("pagehide",stopVoice);
 <script src="js/varied-tasks.js"></script>
 <script src="js/varied-practice.js"></script>
 
-<script src="js/personal-vocabulary.js?v=18"></script>
+<script src="js/personal-vocabulary.js?v=19"></script>
 <script>
 (()=>{
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
