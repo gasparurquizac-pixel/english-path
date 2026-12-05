@@ -3,9 +3,10 @@
  const key = 'klevy-personal-vocabulary-v1';
  const pickerKey = 'klevy-google-picker-browser-key';
  const scope = 'https://www.googleapis.com/auth/drive.file';
- let saved = { file: '', cards: [] };
+ let saved = { file: '', cards: [] }, lastRaw;
  try {
-  const raw = JSON.parse(localStorage.getItem(key));
+  lastRaw=localStorage.getItem(key);
+  const raw = JSON.parse(lastRaw);
   if (raw && Array.isArray(raw.cards)) saved = raw;
  } catch {}
  let screen, practice, revealed, busy=false, sdk,pickerSdk;
@@ -102,8 +103,10 @@
   revealed=isRevealed;
  }
  function write(next){
-  localStorage.setItem(key,JSON.stringify(next));
-  saved=next;
+  if(window.klevyStorage?.status==='restoring'||localStorage.getItem(key)!==lastRaw)throw Error('El vocabulario cambió. Recargá Klevy para no sobrescribirlo.');
+  const raw=JSON.stringify(next);
+  localStorage.setItem(key,raw);
+  lastRaw=raw;saved=next;
  }
  function loadScript(url){
   return new Promise((resolve,reject)=>{

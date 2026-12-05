@@ -3,7 +3,7 @@
 'use strict';
 const storage=window.klevyStorage;
 if(!storage||window.klevyBackup)return;
-const FORMAT='klevy-backup',VERSION=1,MAX_BYTES=8*1024*1024;
+const FORMAT='klevy-backup',VERSION=2,MAX_BYTES=8*1024*1024;
 const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const own=(x,k)=>Object.prototype.hasOwnProperty.call(x,k);
 const number=x=>Number.isFinite(x)&&x>=0;
@@ -98,20 +98,44 @@ function validate(data){
  records(data.news?.selections,newsSelection);records(data.news?.records,r=>newsDraft(r));records(data.news?.drafts,r=>newsDraft(r,true));
  return data;
 }
-function envelope(data){return {format:FORMAT,version:VERSION,createdAt:new Date().toISOString(),data}}
+function vocabPayload(value){
+ if(value===null)return value;
+ require(object(value)&&text(value.file)&&(!value.file||/^[A-Za-z0-9_-]+$/.test(value.file))&&Array.isArray(value.cards),'El vocabulario de la copia no tiene un formato válido.');
+ const ids=new Set(), cell=x=>text(x)||typeof x==='boolean'||Number.isFinite(x)||x===null;
+ const review=x=>Array.isArray(x)&&x.length===2&&x.every(cell);
+ for(const card of value.cards){
+  require(object(card)&&text(card.id)&&card.id&&text(card.term)&&text(card.translation)&&text(card.example)&&number(card.due)&&!ids.has(card.id));
+  ids.add(card.id);
+  optional(card,'local',bool);optional(card,'inactive',bool);optional(card,'row',x=>x===null||integer(x)&&x>=2);
+  optional(card,'review',review);
+  optional(card,'pending',x=>object(x)&&review(x.before)&&review(x.after));
+ }
+ optional(value,'syncedAt',number);
+ optional(value,'board',board=>{records(board,r=>require(text(r.term)&&text(r.translation)&&text(r.example)));return object(board)});
+ optional(value,'session',x=>x===null||object(x)&&list(x.ids)&&x.ids.length>0&&x.ids.length<=10&&['es-en','en-es','gap'].includes(x.mode)&&
+  Array.isArray(x.results)&&x.results.length<=x.ids.length&&x.results.every(y=>object(y)&&text(y.term)&&bool(y.recalled))&&
+  (!own(x,'attempt')||text(x.attempt))&&bool(x.finished)&&bool(x.revealed));
+ return value;
+}
+function envelope(data,raw=storage.vocabularyRaw()){
+ const vocabulary=raw===null?null:JSON.parse(raw);
+ safeTree(vocabulary);
+ return {format:FORMAT,version:VERSION,createdAt:new Date().toISOString(),data,vocabulary:vocabPayload(vocabulary)};
+}
 function prepare(raw){
  require(text(raw)&&raw.trim(),'El archivo está vacío.');
  let value;try{value=JSON.parse(raw.replace(/^\uFEFF/,''))}catch{throw Error('No pudimos leer este archivo. Seleccioná una copia JSON de Klevy.')}
  safeTree(value);require(object(value),'Este archivo no es una copia de Klevy.');
- let data=value,date=null,legacy=true;
+ let data=value,date=null,legacy=true,vocabulary;
  if(own(value,'format')){
   require(value.format===FORMAT,'Este archivo pertenece a otra aplicación.');
-  require(value.version===VERSION,'Esta versión de copia no es compatible. Actualizá Klevy antes de restaurarla.');
+  require(value.version===1||value.version===VERSION,'Esta versión de copia no es compatible. Actualizá Klevy antes de restaurarla.');
   require(text(value.createdAt)&&Number.isFinite(Date.parse(value.createdAt)),'La copia no tiene una fecha válida.');
-  data=value.data;date=value.createdAt;legacy=false;
+  data=value.data;date=value.createdAt;legacy=value.version===1;
+  if(!legacy)vocabulary=vocabPayload(value.vocabulary);
  }
  validate(data);
- return {data,createdAt:date,legacy};
+ return {data,createdAt:date,legacy,vocabulary};
 }
 function summary(data){return {answers:data.answers,words:Object.keys(data.notebook||{}).length,drafts:Object.values(data.skills?.writing||{}).filter(r=>text(r.text)&&r.text.trim()).length,level:data.level}}
 const escape=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -133,7 +157,12 @@ function show(parsed,name){
  const token=storage.capture(),current=JSON.parse(token.live),old=summary(current),incoming=summary(parsed.data);
  const date=parsed.createdAt?new Date(parsed.createdAt).toLocaleString('es-AR'):'Copia anterior sin fecha de exportación';
  const rows=[['Nivel',incoming.level,old.level],['Respuestas registradas',incoming.answers.toLocaleString('es-AR'),old.answers.toLocaleString('es-AR')],['Expresiones del cuaderno',incoming.words,old.words],['Borradores de escritura',incoming.drafts,old.drafts]];
- preview.innerHTML=`<p class="backup-file-name"><strong>${escape(name)}</strong><br>${escape(date)}</p><table><thead><tr><th scope="col">Contenido</th><th scope="col">Copia</th><th scope="col">Actual</th></tr></thead><tbody>${rows.map(r=>`<tr><th scope="row">${escape(r[0])}</th><td>${escape(r[1])}</td><td>${escape(r[2])}</td></tr>`).join('')}</tbody></table><p><strong>La restauración reemplaza el progreso actual de este navegador.</strong> Antes de hacerlo, Klevy guardará una copia de ese estado para poder volver atrás.</p><p>Incluye los registros de práctica, rutas, repasos, cuaderno y borradores presentes en el archivo. Las grabaciones temporales no se incluyen.</p>${parsed.legacy?'<p>Esta es una copia del formato anterior. Las preguntas actualizadas pueden pasar al historial al abrirla; los intentos se conservan.</p>':''}${storage.status==='corrupt'?'<p>El guardado actual no se pudo leer. También se conservarán esos datos originales en la copia automática.</p>':''}`;
+ const count=v=>v?.cards?.filter(c=>c.local&&!c.inactive).length??0;
+ const boardCount=v=>Object.keys(v?.board||{}).length;
+ let localVocab=null;try{localVocab=JSON.parse(token.vocabularyRaw)}catch{}
+ rows.push(['Frases propias',parsed.legacy?'Se conservan':count(parsed.vocabulary),count(localVocab)],
+  ['Entradas del pizarrón',parsed.legacy?'Se conservan':boardCount(parsed.vocabulary),boardCount(localVocab)]);
+ preview.innerHTML=`<p class="backup-file-name"><strong>${escape(name)}</strong><br>${escape(date)}</p><table><thead><tr><th scope="col">Contenido</th><th scope="col">Copia</th><th scope="col">Actual</th></tr></thead><tbody>${rows.map(r=>`<tr><th scope="row">${escape(r[0])}</th><td>${escape(r[1])}</td><td>${escape(r[2])}</td></tr>`).join('')}</tbody></table><p><strong>La restauración reemplaza el progreso actual de este navegador.</strong> Antes de hacerlo, Klevy guardará una copia de ese estado para poder volver atrás.</p><p>${parsed.legacy?'Las frases y el pizarrón actuales no se modifican.':'Se restauran también el vocabulario, las fechas de repaso y el pizarrón del archivo.'} Las credenciales de Google y las grabaciones no se incluyen.</p>${parsed.legacy?'<p>Esta es una copia del formato anterior. Las preguntas actualizadas pueden pasar al historial al abrirla; los intentos se conservan.</p>':''}${storage.status==='corrupt'?'<p>El guardado actual no se pudo leer. También se conservarán esos datos originales en la copia automática.</p>':''}`;
  pending={...parsed,name,token};preview.hidden=false;apply.hidden=false;apply.disabled=false;message('Revisá el resumen antes de confirmar.');
 }
 input.onchange=async()=>{
@@ -149,13 +178,13 @@ apply.onclick=()=>{
  busy=true;apply.disabled=true;input.disabled=true;dialog.querySelectorAll('button').forEach(b=>b.disabled=true);message('Guardando la copia anterior y restaurando…');
  try{
   // Validate again at the final boundary; the preview itself never writes imported data.
-  validate(pending.data);storage.restore(pending.data,pending.token,envelope);
+  validate(pending.data);storage.restore(pending.data,pending.token,envelope,pending.vocabulary);
   message('Copia restaurada. Abriendo tu progreso…');location.reload();
  }catch(error){busy=false;dialog.querySelectorAll('button').forEach(b=>b.disabled=false);input.disabled=false;apply.disabled=true;pending=null;message(error.message||'No se pudo restaurar. El progreso anterior se conserva.')}
 };
 dialog.querySelector('#backup-close').onclick=close;dialog.querySelector('#backup-cancel').onclick=close;
 dialog.addEventListener('cancel',event=>{event.preventDefault();close()});dialog.addEventListener('close',()=>{epoch++;pending=null});
-window.addEventListener('storage',event=>{if(dialog.open&&(event.key==='english-path-offline'||event.key===null)){pending=null;apply.disabled=true;message('El progreso cambió en otra pestaña. Recargá Klevy y volvé a seleccionar la copia.')}});
+window.addEventListener('storage',event=>{if(dialog.open&&(event.key==='english-path-offline'||event.key===storage.vocabularyKey||event.key===null)){pending=null;apply.disabled=true;message('El progreso cambió en otra pestaña. Recargá Klevy y volvé a seleccionar la copia.')}});
 storage.exportWith(envelope);
 window.klevyBackup={open,prepare,validate};
 })();

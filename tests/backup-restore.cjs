@@ -42,7 +42,7 @@ const file=(value,name='copia.json')=>({name,mimeType:'application/json',buffer:
    await open(p);
    // Before confirmation there are no writes; closing returns focus to the launcher.
    const before=await snapshot(p);await select(p,wrap(seed(99)),'<img src=x onerror=alert(1)>.json');assert.equal(await p.locator('#backup-preview img').count(),0);assert((await p.locator('#backup-preview').textContent()).includes('<img'));assert.deepEqual(await snapshot(p),before);await p.keyboard.press('Escape');assert(await p.locator('#backup-dialog').isHidden());assert.equal(await p.evaluate(()=>document.activeElement.id),'backup-open');assert.deepEqual(await snapshot(p),before);
-   exported=await downloaded(p,'#practice-history-download');assert.equal(exported.format,'klevy-backup');assert.equal(exported.version,1);populated=exported.data;
+   exported=await downloaded(p,'#practice-history-download');assert.equal(exported.format,'klevy-backup');assert.equal(exported.version,2);assert.equal(exported.vocabulary,null);populated=exported.data;
    assert.equal(populated.answers,37);assert.equal(Object.keys(populated.listening.drafts).length,1);assert.equal(Object.keys(populated.conversations.drafts).length,1);assert.equal(Object.keys(populated.news.drafts).length,1);
    assert(await p.evaluate(raw=>!!klevyBackup.prepare(raw),JSON.stringify(exported)));
    await c.close();cases++;
@@ -58,6 +58,35 @@ const file=(value,name='copia.json')=>({name,mimeType:'application/json',buffer:
    await open(p);const priorDownload=await downloaded(p,'#backup-previous-download');assert.equal(priorDownload.data.answers,previous.answers);await p.click('#backup-previous');await apply(p);assert.equal(await p.evaluate(()=>state.answers),previous.answers);assert.equal((await p.evaluate(()=>JSON.parse(localStorage.getItem('klevy-before-restore')))).data.answers,37);
    // Confirmed full reset removes the automatic copy but keeps appearance.
    await p.click('#nav-learning');await p.click('#learning-progress');await p.locator('details:has(#simple-reset) summary').click();p.once('dialog',d=>d.accept());await p.click('#simple-reset');assert.equal((await snapshot(p)).previous,null);assert.equal(await p.evaluate(()=>state.answers),0);assert.equal(await p.evaluate(()=>localStorage.getItem('klevy-theme')),'dark');await c.close();cases++;
+  }
+  // Save a real phrase via Hoy, export and restore on another browser profile.
+  {
+   const inputPhrase='We shared a flat in Australia.', translation='Compartíamos un departamento en Australia.';
+   const {c,p}=await context();
+   await p.click('#today-own-phrase');
+   await p.getByLabel('Frase en inglés').fill(inputPhrase);
+   await p.getByLabel('Expresión para completar').fill('shared');
+   await p.getByLabel('Traducción al español').fill(translation);
+   await p.getByRole('button',{name:'Guardar y practicar'}).click();
+   await p.getByRole('textbox',{name:'Escribí la respuesta en inglés'}).fill('shared');
+   await p.getByRole('button',{name:'Ver respuesta'}).click();
+   await p.getByRole('button',{name:'La recordé'}).click();
+   await open(p);
+   const phraseCopy=await downloaded(p,'#practice-history-download');
+   assert.equal(phraseCopy.vocabulary.cards[0].example,inputPhrase);
+   const due=phraseCopy.vocabulary.cards[0].due;
+   assert(due>Date.now());
+   assert.equal(Object.values(phraseCopy.vocabulary.board)[0].translation,translation);
+   await c.close();
+   const phone=await context(undefined,390);
+   await open(phone.p);await select(phone.p,phraseCopy);await apply(phone.p);
+   await phone.p.click('#nav-learning');await phone.p.click('#learning-vocabulary');
+   await phone.p.getByText(translation,{exact:false}).first().waitFor({state:'visible'});
+   const read=()=>phone.p.evaluate(()=>JSON.parse(localStorage.getItem('klevy-personal-vocabulary-v1')));
+   assert.equal((await read()).cards[0].due,due);
+   await open(phone.p);await select(phone.p,wrap(seed(20)));await apply(phone.p);
+   assert.deepEqual(await read(),phraseCopy.vocabulary);
+   await phone.c.close();cases++;
   }
   // Historical raw/BOM copies migrate obsolete question records without losing attempts.
   {

@@ -1,6 +1,6 @@
 // Keep learner data intact when reading fails or a stale tab tries to save.
 window.klevyStorage=(()=>{
-const key='english-path-offline',recoveryKey='klevy-before-restore';
+const key='english-path-offline',recoveryKey='klevy-before-restore',vocabularyKey='klevy-personal-vocabulary-v1';
 let lastRaw=null,originalRaw=null,readable=false,issue='',getState=()=>null,exporter=value=>value,applyingRestore=false;
 const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 function valid(value){
@@ -58,7 +58,9 @@ function downloadRaw(raw,filename){
 }
 function download(original=false){
  if(!original)window.klevyProductive?.flush?.();
- const raw=original?originalRaw:JSON.stringify(exporter(getState()),null,2);
+ let raw;try{raw=original?originalRaw:JSON.stringify(exporter(getState()),null,2)}catch{
+  document.querySelector('#storage-copy-status').textContent='No se pudo preparar una copia completa. No se modificaron tus datos.';return;
+ }
  downloadRaw(raw,original?'klevy-datos-anteriores.json':'klevy-progreso-'+new Date().toISOString().slice(0,10)+'.json');
  document.querySelector('#storage-copy-status').textContent='Se solicitó la descarga. Conservá el archivo como copia de tus datos; no contiene grabaciones de audio.';
 }
@@ -68,22 +70,31 @@ function capture(){
  if(applyingRestore||issue==='conflict'||(readable?actual!==lastRaw:actual!==null)){
   report('conflict');throw Error('El progreso cambió. Recargá Klevy y volvé a seleccionar la copia.');
  }
- return {raw:actual,live:JSON.stringify(getState())};
+ return {raw:actual,live:JSON.stringify(getState()),vocabularyRaw:vocabularyRaw()};
 }
 function recovery(){return localStorage.getItem(recoveryKey)}
 function clearRecovery(){try{localStorage.removeItem(recoveryKey);return true}catch{return false}}
-function restore(value,token,wrap){
+function vocabularyRaw(){return localStorage.getItem(vocabularyKey)}
+function restore(value,token,wrap,vocabulary){
  const current=capture();
- if(current.raw!==token.raw||current.live!==token.live)throw Error('El progreso cambió desde el resumen. Volvé a seleccionar la copia antes de restaurar.');
- const previous=wrap(JSON.parse(token.live));
+ if(current.raw!==token.raw||current.live!==token.live||current.vocabularyRaw!==token.vocabularyRaw)throw Error('El progreso cambió desde el resumen. Volvé a seleccionar la copia antes de restaurar.');
+ const previous=wrap(JSON.parse(token.live),token.vocabularyRaw);
  if(issue==='corrupt'&&token.raw!==null)previous.storedBeforeRestore=token.raw;
  const backup=JSON.stringify(previous),next=JSON.stringify(value);
+ const replaceVocab=vocabulary!==undefined,nextVocab=vocabulary==null?null:JSON.stringify(vocabulary);
+ let vocabularyWritten=false;
+ const writeVocabulary=raw=>raw===null?localStorage.removeItem(vocabularyKey):localStorage.setItem(vocabularyKey,raw);
  let oldRecovery;try{oldRecovery=recovery()}catch{throw Error('No se pudo leer la copia anterior. El progreso actual se conserva.')}
  try{localStorage.setItem(recoveryKey,backup)}catch{throw Error('No se pudo guardar la copia anterior. Liberá espacio o habilitá el guardado. El progreso actual se conserva.')}
  try{
-  if(localStorage.getItem(key)!==token.raw)throw Error('changed');
+  if(localStorage.getItem(key)!==token.raw||vocabularyRaw()!==token.vocabularyRaw)throw Error('changed');
+  if(replaceVocab&&nextVocab!==token.vocabularyRaw){writeVocabulary(nextVocab);vocabularyWritten=true;}
   localStorage.setItem(key,next);
  }catch(error){
+  // Keep the recovery file if a second storage failure prevents rollback.
+  if(vocabularyWritten)try{if(vocabularyRaw()===nextVocab)writeVocabulary(token.vocabularyRaw)}catch{
+   throw Error('No se pudo completar la restauración. Usá la copia automática para recuperar el estado anterior.');
+  }
   try{if(recovery()===backup){if(oldRecovery===null)localStorage.removeItem(recoveryKey);else localStorage.setItem(recoveryKey,oldRecovery)}}catch{}
   if(error.message==='changed'){report('conflict');throw Error('El progreso cambió en otra pestaña. Recargá Klevy antes de restaurar.')}
   throw Error('No se pudo guardar la restauración. El progreso actual se conserva. Revisá el espacio disponible y volvé a intentar.');
@@ -99,5 +110,5 @@ window.addEventListener('storage',event=>{
  if(event.key!==key&&event.key!==null)return;
  try{if(event.storageArea===localStorage&&localStorage.getItem(key)!==lastRaw&&issue!=='corrupt')report('conflict')}catch{if(!issue)report('blocked')}
 });
-return {load,write,download,downloadRaw,capture,recovery,restore,clearRecovery,exportWith:fn=>{exporter=fn},bind:getter=>{getState=getter},valid,get status(){return applyingRestore?'restoring':issue||'saved'}};
+return {load,write,download,downloadRaw,capture,recovery,restore,vocabularyRaw,vocabularyKey,clearRecovery,exportWith:fn=>{exporter=fn},bind:getter=>{getState=getter},valid,get status(){return applyingRestore?'restoring':issue||'saved'}};
 })();
