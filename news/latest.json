@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "selectionDay": "2026-12-04",
-  "checkedAt": "2026-12-04T19:42:55.481Z",
+  "selectionDay": "2026-12-05",
+  "checkedAt": "2026-12-05T19:13:52.723Z",
   "article": {
-    "id": "https://www.nasa.gov/image-article/artemis-iii-crew-inspects-orion/",
-    "title": "Artemis III Crew Inspects Orion",
-    "url": "https://www.nasa.gov/image-article/artemis-iii-crew-inspects-orion/",
+    "id": "https://science.nasa.gov/blog/sols-5091-5096-the-little-camera-that-could/",
+    "title": "Sols 5091-5096: The Little Camera That Could",
+    "url": "https://science.nasa.gov/blog/sols-5091-5096-the-little-camera-that-could/",
     "publisher": "NASA",
-    "publishedAt": "2026-12-04T17:19:39.000Z",
-    "excerpt": "In this Nov. 17, 2026, photo, NASA astronauts Randy Bresnick (left) and Frank Rubio (middle left), ESA (European Space Agency) astronaut Luca Parmitano (middle right), and NASA astronaut Andre Douglas (right) smile as they inspect an Orion spacecraft window panel.",
+    "publishedAt": "2026-12-05T00:20:06.000Z",
+    "excerpt": "Written by Michelle Minitti, MAHLI Deputy Principal Investigator Earth planning date: Friday, Dec. 4, 2026 When Curiosity descended into Gale Crater more than 14 years ago, a small camera on the underbelly of the rover — the Mars Descent Imager (MARDI) — was tasked with creating a movie of the descent.",
     "textKind": "publisher-excerpt",
     "feed": "https://www.nasa.gov/feed/"
   }
