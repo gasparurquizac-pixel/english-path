@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "selectionDay": "2026-12-07",
-  "checkedAt": "2026-12-08T00:29:18.535Z",
+  "selectionDay": "2026-12-08",
+  "checkedAt": "2026-12-08T22:22:07.921Z",
   "article": {
-    "id": "https://www.nasa.gov/image-article/nasas-roman-space-telescope-first-images-revealed/",
-    "title": "NASA’s Roman Space Telescope First Images Revealed",
-    "url": "https://www.nasa.gov/image-article/nasas-roman-space-telescope-first-images-revealed/",
+    "id": "https://www.nasa.gov/news-release/nasa-italian-space-agency-partner-to-build-launch-moon-base-habitat/",
+    "title": "NASA, Italian Space Agency Partner to Build, Launch Moon Base Habitat",
+    "url": "https://www.nasa.gov/news-release/nasa-italian-space-agency-partner-to-build-launch-moon-base-habitat/",
     "publisher": "NASA",
-    "publishedAt": "2026-12-07T23:12:16.000Z",
-    "excerpt": "NASA administrator Jared Isaacman presents one of the first images from NASA’s Nancy Grace Roman Space Telescope to the American Geophysical Union (AGU) audience in this Dec. 7, 2026, photo.",
+    "publishedAt": "2026-12-08T22:09:10.000Z",
+    "excerpt": "Marking the first major partnership agreement since announcing the Moon Base earlier this year, NASA signed an agreement with the Italian Space Agency (ASI) on Tuesday for the design and development of a lunar habitation module.",
     "textKind": "publisher-excerpt",
     "feed": "https://www.nasa.gov/feed/"
   }
