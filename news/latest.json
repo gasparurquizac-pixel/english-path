@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "selectionDay": "2026-12-09",
-  "checkedAt": "2026-12-10T01:29:03.276Z",
+  "selectionDay": "2026-12-11",
+  "checkedAt": "2026-12-11T04:22:51.373Z",
   "article": {
-    "id": "https://science.nasa.gov/learning-resources/science-activation/nasa-science-activation-program-supports-young-scientists-from-kindergarten-through-life/",
-    "title": "NASA Science Activation Program Supports Young Scientists from Kindergarten Through Life",
-    "url": "https://science.nasa.gov/learning-resources/science-activation/nasa-science-activation-program-supports-young-scientists-from-kindergarten-through-life/",
+    "id": "https://science.nasa.gov/get-involved/citizen-science/1000-nasa-volunteers-have-co-authored-scientific-papers/",
+    "title": "More Than 1000 NASA Volunteers Have Co-Authored Scientific Papers",
+    "url": "https://science.nasa.gov/get-involved/citizen-science/1000-nasa-volunteers-have-co-authored-scientific-papers/",
     "publisher": "NASA",
-    "publishedAt": "2026-12-09T23:16:19.000Z",
-    "excerpt": "In 2012, kindergartner Teslin Brannan, who grew up in a small rural community nestled against the boreal forest of interior Alaska, began her participation in a schoolwide 10-year environmental impact/water quality study of the Piledriver Slough.",
+    "publishedAt": "2026-12-10T22:55:00.000Z",
+    "excerpt": "After a recent count, NASA is proud to report that more than 1000 people who have volunteered for NASA science projects have co-authored peer-reviewed research papers with scientists on those project teams. Thirty of these papers have volunteers as first authors!",
     "textKind": "publisher-excerpt",
     "feed": "https://www.nasa.gov/feed/"
   }
