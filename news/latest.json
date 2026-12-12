@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "selectionDay": "2026-12-11",
-  "checkedAt": "2026-12-11T04:22:51.373Z",
+  "selectionDay": "2026-12-12",
+  "checkedAt": "2026-12-12T04:09:23.067Z",
   "article": {
-    "id": "https://science.nasa.gov/get-involved/citizen-science/1000-nasa-volunteers-have-co-authored-scientific-papers/",
-    "title": "More Than 1000 NASA Volunteers Have Co-Authored Scientific Papers",
-    "url": "https://science.nasa.gov/get-involved/citizen-science/1000-nasa-volunteers-have-co-authored-scientific-papers/",
+    "id": "https://www.nasa.gov/aeronautics/aeronautics-stem/bga/historical-wind-tunnel-gallery/",
+    "title": "Historical Wind Tunnel Gallery",
+    "url": "https://www.nasa.gov/aeronautics/aeronautics-stem/bga/historical-wind-tunnel-gallery/",
     "publisher": "NASA",
-    "publishedAt": "2026-12-10T22:55:00.000Z",
-    "excerpt": "After a recent count, NASA is proud to report that more than 1000 people who have volunteered for NASA science projects have co-authored peer-reviewed research papers with scientists on those project teams. Thirty of these papers have volunteers as first authors!",
+    "publishedAt": "2026-12-11T19:22:28.000Z",
+    "excerpt": "BEGINNER’S GUIDE TO AERONAUTICS As an additional feature for the Beginner’s Guide to Wind Tunnels, we are including a gallery of photographs of wind tunnels. These are historical photographs of wind tunnels currently used by NASA.",
     "textKind": "publisher-excerpt",
     "feed": "https://www.nasa.gov/feed/"
   }
