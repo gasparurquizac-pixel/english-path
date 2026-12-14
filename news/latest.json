@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "selectionDay": "2026-12-12",
-  "checkedAt": "2026-12-13T02:50:28.054Z",
+  "selectionDay": "2026-12-13",
+  "checkedAt": "2026-12-14T02:27:38.045Z",
   "article": {
-    "id": "https://www.nasa.gov/aeronautics/aeronautics-stem/bga/historical-wind-tunnel-gallery/",
-    "title": "Historical Wind Tunnel Gallery",
-    "url": "https://www.nasa.gov/aeronautics/aeronautics-stem/bga/historical-wind-tunnel-gallery/",
+    "id": "https://www.nasa.gov/news-release/kazakhstan-joins-artemis-accords-as-nasa-reaches-record-signing-year/",
+    "title": "Kazakhstan Joins Artemis Accords as NASA Reaches Record Signing Year",
+    "url": "https://www.nasa.gov/news-release/kazakhstan-joins-artemis-accords-as-nasa-reaches-record-signing-year/",
     "publisher": "NASA",
-    "publishedAt": "2026-12-11T19:22:28.000Z",
-    "excerpt": "BEGINNER’S GUIDE TO AERONAUTICS As an additional feature for the Beginner’s Guide to Wind Tunnels, we are including a gallery of photographs of wind tunnels. These are historical photographs of wind tunnels currently used by NASA.",
+    "publishedAt": "2026-12-13T16:59:26.000Z",
+    "excerpt": "The Republic of Kazakhstan became the 79th signatory to the Artemis Accords Sunday, expanding the coalition of like-minded nations working alongside the United States to advance safe and transparent space exploration. This signature brought the number of countries joining the Artemis Accords in 2026 to a record 20, the most in a single year.",
     "textKind": "publisher-excerpt",
     "feed": "https://www.nasa.gov/feed/"
   }
