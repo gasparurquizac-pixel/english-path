@@ -130,14 +130,19 @@
  function spreadsheetId(input){
   return /^https:\/\/docs\.google\.com\/spreadsheets\/d\/([A-Za-z0-9_-]+)(?:[/?#]|$)/.exec(input.trim())?.[1]||'';
  }
- function accessToken(config){
+  const googleConfig=()=>window.klevyVocabularyGoogle ?? {
+   clientId:'51263963917-4iqm0b6panjfmsbsl0qstub8npm6gtse.apps.googleusercontent.com',
+   projectNumber:'51263963917',
+   apiKey:''
+  };
+ function accessToken(config,prompt=''){
   return new Promise((resolve,reject)=>{
    const client=google.accounts.oauth2.initTokenClient({
     client_id:config.clientId,scope,
     callback:response=>response.access_token?resolve(response.access_token):reject(Error('Google no autorizó el acceso.')),
     error_callback:()=>reject(Error('La autorización de Google se cerró o no pudo abrirse.'))
    });
-   client.requestAccessToken({prompt:''});
+   client.requestAccessToken({prompt});
   });
  }
  function pick(config,token){
@@ -348,11 +353,7 @@
  function draw(message='',quick=false){
   screen=root.querySelector('#personal-vocabulary');
   if(!screen)return;
-  const config=window.klevyVocabularyGoogle ?? {
-   clientId:'51263963917-4iqm0b6panjfmsbsl0qstub8npm6gtse.apps.googleusercontent.com',
-   projectNumber:'51263963917',
-   apiKey:''
-  };
+  const config=googleConfig();
   let localKey='';
   try{localKey=localStorage.getItem(pickerKey)||''}catch{}
   const connection={...config,apiKey:config.apiKey||localKey};
@@ -434,7 +435,7 @@
     }
     const id=JSON.stringify(['local',identity(term),identity(example)]);
     const previous=saved.cards.find(item=>item.id===id);
-    const card={...previous,id,term,translation,example,local:true,due:previous?.due||0};
+    const card={...previous,id,term,translation,example,local:true,updatedAt:Date.now(),due:previous?.due||0};
     const cards=previous?saved.cards.map(item=>item.id===id?card:item):[...saved.cards,card];
     try{saveSession({cards:[card],mode:'gap',results:[],finished:false},false,cards)}
     catch{feedback.textContent='No se pudo guardar la frase en este navegador.';return}
@@ -600,7 +601,7 @@
      try{
       const due=current.local?new Date(new Date().setHours(24,0,0,0)).getTime():Date.now()+delay;
       const cards=saved.cards.map(item=>item.id===current.id?{
-       ...item,due,review:item.local?[recalled?'✅ La sé':'🔁 Repasar',sheetDate(due)]:item.review,pending:item.local?undefined:{before:item.pending?.before??item.review,
+       ...item,due,updatedAt:Date.now(),review:item.local?[recalled?'✅ La sé':'🔁 Repasar',sheetDate(due)]:item.review,pending:item.local?undefined:{before:item.pending?.before??item.review,
         after:[recalled?'✅ La sé':'🔁 Repasar',sheetDate(due)]}
       }:item);
       const results=[...practice.results,{term:current.term,recalled}];
@@ -630,7 +631,7 @@
   return {meanings:[...new Set(matches.map(card=>card.translation))],phrase:term.includes(' '),
    example:matches.find(card=>card.example)?.example||''};
  }
- window.klevyVocabulary={lookup,scene:container=>chalkboard(container,true),open:quick=>draw('',quick),resume(){
+ window.klevyVocabulary={prepareGoogle:prepare,authorizeDrive:()=>accessToken(googleConfig(),'select_account'),lookup,scene:container=>chalkboard(container,true),open:quick=>draw('',quick),resume(){
   return practice&&!practice.finished?{position:practice.results.length+1,total:practice.cards.length}:null;
  }};
 })();

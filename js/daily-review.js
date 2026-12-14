@@ -42,9 +42,25 @@ const remaining=[...rows].sort((a,b)=>(a.schedule?.dueAt||0)-(b.schedule?.dueAt|
 return window.klevyVariety.selectRows(remaining,count,{level:already[0]?.level||rows[0]?.level||state.level,already});
 }
 
+function recommendation(level,rows=pool(level)){
+ const topics=new Map();
+ for(const row of rows){
+  const topic=row.q[5]?.topic;
+  if(!topic)continue;
+  const key=row.type+':'+topic;
+  if(!topics.has(key))topics.set(key,{type:row.type,topic,errors:0,seen:0,fresh:[]});
+  const group=topics.get(key);
+  if(!row.record)group.fresh.push(row);
+  else{group.seen++;if(!row.record.correct)group.errors++}
+ }
+ return [...topics.values()].filter(g=>g.errors&&g.fresh.length)
+  .sort((a,b)=>b.errors/(b.seen+2)-a.errors/(a.seen+2)||b.errors-a.errors)[0];
+}
 function makePlan(level,date=today(),now=Date.now()){
 const unit=recommendedUnit(level),all=pool(level),chosen=[],seen=new Set();
 const take=(rows,n,reason)=>{for(const r of chooseBalanced(rows.filter(x=>!seen.has(identity(x))),n,date+level+reason,chosen.map(x=>({...x,level,q:data[level][x.type][x.index]})))){seen.add(identity(r));chosen.push({type:r.type,index:r.index,reason})}};
+const focus=recommendation(level,all);
+if(focus)take(focus.fresh,2,'Una pregunta nueva para reforzar '+focus.topic);
 const learned=window.englishLessons[level].filter(u=>state.study?.read?.[`${level}:${u.id}`]);
 const relevant=[unit,...learned];
 const introduced=all.filter(x=>!x.record&&relevant.some(u=>u.practice[x.type]?.includes(x.q[5]?.topic)));
@@ -168,6 +184,6 @@ document.querySelector('#reset').onclick=()=>{if(confirm('¿Borrar respuestas, r
 };
 document.querySelector('#progress').onclick=progress;
 button.onclick=()=>renderDay();
-window.klevyDaily={today,atDay,getSchedule,nextSchedule,makePlan,getPlan,renderDay,startReview,dueCounts,allDone};
+window.klevyDaily={recommendation,today,atDay,getSchedule,nextSchedule,makePlan,getPlan,renderDay,startReview,dueCounts,allDone};
 })();
 

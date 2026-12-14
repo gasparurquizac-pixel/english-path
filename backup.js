@@ -186,5 +186,5 @@ dialog.querySelector('#backup-close').onclick=close;dialog.querySelector('#backu
 dialog.addEventListener('cancel',event=>{event.preventDefault();close()});dialog.addEventListener('close',()=>{epoch++;pending=null});
 window.addEventListener('storage',event=>{if(dialog.open&&(event.key==='english-path-offline'||event.key===storage.vocabularyKey||event.key===null)){pending=null;apply.disabled=true;message('El progreso cambió en otra pestaña. Recargá Klevy y volvé a seleccionar la copia.')}});
 storage.exportWith(envelope);
-window.klevyBackup={open,prepare,validate};
+window.klevyBackup={open,prepare,validate,envelope};
 })();
