@@ -32,7 +32,8 @@ async function load(){
   }
 try{curatedPromise=curatedPromise||getJSON('news/curated.json').catch(()=>{curatedPromise=null;return {}});const all=await curatedPromise;p.adaptation=all[p.article.id]||p.adaptation||null}catch{}state.news.selections[d]=p;trimSelections();saveNews();return p})().finally(()=>{loading=null});return loading}
 function media(){window.klevyProductive.cleanup();window.klevyWordHelp?.close();root.querySelectorAll('audio').forEach(a=>a.pause());stopVoice()}
-function cancel(){epoch++;media();current=null;payload=null}
+let onSummary=null;
+function cancel(){onSummary=null;epoch++;media();current=null;payload=null}
 function back(){const b=document.querySelector('#simple-back');b.hidden=false;b.textContent='← Hoy';b.onclick=()=>window.klevySimple.today()}
 function page(title,body){root.innerHTML=`<section class="panel news" data-simple-screen="news"><p class="study-kicker">EL INGLÉS DE HOY · ${state.level}</p><h2>${E(title)}</h2>${body}<p id="news-status" class="simple-note" role="status"></p></section>`;back();window.scrollTo({top:0,behavior:'instant'})}
 function newsLabel(a){
@@ -103,7 +104,7 @@ function attach(){
  }
  refresh();
 }
-async function open(p){media();const ticket=++epoch;if(!valid(p)){page('Preparando la lectura','<p role="status">Buscando la selección…</p>');try{p=await topicLoad(selected())}catch{if(ticket!==epoch)return;page('No pudimos actualizar','<p>Podés volver a Hoy y continuar tu práctica. Tu progreso se conserva.</p>');return}}if(ticket!==epoch)return;payload=p;ensure();const k=state.level+':'+p.article.id;current=state.news.drafts[k]||state.news.records[k];if(!current){current={level:state.level,id:p.article.id,stage:0,comprehension:'',opinion:'',checks:[],startedAt:Date.now()};state.news.drafts[k]=current;saveNews()}render()}
+async function open(p,finish=null){onSummary=finish;media();const ticket=++epoch;if(!valid(p)){page('Preparando la lectura','<p role="status">Buscando la selección…</p>');try{p=await topicLoad(selected())}catch{if(ticket!==epoch)return;page('No pudimos actualizar','<p>Podés volver a Hoy y continuar tu práctica. Tu progreso se conserva.</p>');return}}if(ticket!==epoch)return;payload=p;ensure();const k=state.level+':'+p.article.id;current=state.news.drafts[k]||state.news.records[k];if(!current){current={level:state.level,id:p.article.id,stage:0,comprehension:'',opinion:'',checks:[],startedAt:Date.now()};state.news.drafts[k]=current;saveNews()}render()}
 function adaptation(){return payload.adaptation?.[current.level]||null}
 function metadata(){const a=payload.article;return `<p class="simple-note">${E(a.publisher)} · Publicado: ${E(date(a.publishedAt))}</p>${payload.fallback?`<p class="news-stale" role="status">Selección guardada. No pudimos actualizarla; última consulta: ${E(date(payload.checkedAt))}.</p>`:Date.now()-Date.parse(a.publishedAt)>7*864e5?'<p class="news-stale">Esta publicación tiene más de una semana. Se muestra la última lectura disponible.</p>':''}`}
 function source(){const a=payload.article;return `<details class="simple-details"><summary>Fuente y actualización</summary><p><a href="${E(a.url)}" target="_blank" rel="noopener noreferrer">Abrir publicación original de ${E(a.publisher)} ↗</a></p><p class="simple-note">Consulta de la fuente: ${E(date(payload.checkedAt))}. La selección se consulta al abrir esta sección y queda guardada durante el día en este navegador. Puede repetirse si no hay nuevas publicaciones adecuadas.</p><p class="simple-note">Las nuevas selecciones usan el resumen RSS original. Las adaptaciones, preguntas y ejemplos de Klevy se identifican aparte. Klevy no está afiliado a la fuente.</p></details>`}
@@ -236,7 +237,9 @@ function render(){
   page('Lectura completada',`<p lang="en">${E(a.title)}</p><h3>${score} de ${total} aciertos</h3>
    ${reread}${quiz.map((q,i)=>`<details class="simple-details"><summary>${answers[i]===q[2]?'✓':'Revisar'} · <span lang="en">${E(q[0])}</span></summary>${result(i)}</details>`).join('')}
    ${notes}<button id="news-done" class="primary simple-main">Volver a Hoy</button>${source()}`);
-  document.querySelector('#news-done').onclick=()=>window.klevySimple.today();
+  const done=document.querySelector('#news-done');
+  if(onSummary)done.textContent=window.klevyMode.english?'View session summary':'Ver resumen de sesión';
+  done.onclick=onSummary||(()=>window.klevySimple.today());
   return;
  }
  if(current.stage===0){
@@ -266,7 +269,7 @@ function render(){
   if(answers[i]!==undefined)return;
   answers[i]=j;
   if(answers.length===total){
-   state.news.records[k]={...current,completedAt:Date.now(),score,total,correct:score===total};
+   state.news.records[k]={...current,completedAt:Date.now(),score:answers.filter((v,i)=>quiz[i][2]===v).length,total,correct:answers.every((v,i)=>quiz[i][2]===v)};
    delete state.news.drafts[k];
    window.klevyPracticeDays?.record();
   }
@@ -276,6 +279,6 @@ function render(){
 }
 window.addEventListener('klevy:save-expression',e=>{const id=e.detail.materialId;if(!id?.startsWith('news:'))return;const a=Object.values(state.news.selections).map(p=>p.article).find(a=>a.id===id.slice(5));const n=state.notebook[window.klevyLexicon.normalize(e.detail.term)];if(a&&n){n.source={source:a.publisher+' · '+a.title,url:a.url};saveNews()}});
 const observer=new MutationObserver(attach);observer.observe(root,{childList:true});const originalLevel=level.onchange;level.onchange=e=>{const active=!!current;originalLevel?.(e);if(active)open()};
-const style=document.createElement('style');style.textContent=`.topic-list{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}.topic-list button{min-height:42px;padding:8px 13px;font-size:.94rem;border-radius:22px}.topic-list button[aria-pressed=true]{background:var(--progress-fill)!important;color:var(--lifted)!important}#news-open{width:100%;margin-top:6px}.news p{line-height:1.85}.news h2{font-size:25px}.news-reading{border-left:3px solid #8ca174;padding-left:16px;margin:22px 0}.news textarea{display:block;width:100%;font:inherit;padding:12px;border:1px solid #c9d4c6;border-radius:10px;margin:10px 0 16px}.news-check{display:block;padding:10px 0;line-height:1.75}.news-check input{margin-right:8px}.news audio{width:100%;margin:14px 0}.news-record-actions{display:flex;gap:10px;flex-wrap:wrap}.news-stale{padding:12px;border-radius:10px;background:#fff3df;font-size:13px}.news-headline{font-weight:600}#news-daily .news-headline{margin-top:18px}.news .options button{width:100%;white-space:normal;text-align:left;line-height:1.45;padding:14px;overflow-wrap:anywhere}.news .options button:disabled{opacity:1}.news .options button.correct{background:#d8f6de!important;color:#134b30!important;border:2px solid #348555!important}.news .options button.wrong{background:#ffe5df!important;color:#84251d!important;border:2px solid #c55042!important}.news .feedback{overflow-wrap:anywhere}.news .feedback p{line-height:1.55;margin:8px 0}.news h3{line-height:1.45}@media(max-width:560px){.news h2{font-size:23px}.news-record-actions button{flex:1}}`;document.head.append(style);ensure();window.klevyNews={attach,open,cancel,load,day,valid,get current(){return current}};attach();
+const style=document.createElement('style');style.textContent=`.topic-list{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}.topic-list button{min-height:42px;padding:8px 13px;font-size:.94rem;border-radius:22px}.topic-list button[aria-pressed=true]{background:var(--progress-fill)!important;color:var(--lifted)!important}#news-open{width:100%;margin-top:6px}.news p{line-height:1.85}.news h2{font-size:25px}.news-reading{border-left:3px solid #8ca174;padding-left:16px;margin:22px 0}.news textarea{display:block;width:100%;font:inherit;padding:12px;border:1px solid #c9d4c6;border-radius:10px;margin:10px 0 16px}.news-check{display:block;padding:10px 0;line-height:1.75}.news-check input{margin-right:8px}.news audio{width:100%;margin:14px 0}.news-record-actions{display:flex;gap:10px;flex-wrap:wrap}.news-stale{padding:12px;border-radius:10px;background:#fff3df;font-size:13px}.news-headline{font-weight:600}#news-daily .news-headline{margin-top:18px}.news .options button{width:100%;white-space:normal;text-align:left;line-height:1.45;padding:14px;overflow-wrap:anywhere}.news .options button:disabled{opacity:1}.news .options button.correct{background:#d8f6de!important;color:#134b30!important;border:2px solid #348555!important}.news .options button.wrong{background:#ffe5df!important;color:#84251d!important;border:2px solid #c55042!important}.news .feedback{overflow-wrap:anywhere}.news .feedback p{line-height:1.55;margin:8px 0}.news h3{line-height:1.45}@media(max-width:560px){.news h2{font-size:23px}.news-record-actions button{flex:1}}`;document.head.append(style);ensure();window.klevyNews={forSession:()=>topicLoad(selected()),attach,open,cancel,load,day,valid,get current(){return current}};attach();
 })();
 

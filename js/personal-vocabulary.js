@@ -599,13 +599,7 @@
     const rating=action(window.klevyMode?.english?(recalled?'I remembered':'That was hard'):label,()=>{
      if(busy)return;
      try{
-      const now=Date.now();
-      const srs=current.local?window.klevyDaily.nextSchedule(saved.cards.find(c=>c.id===current.id),recalled,now):null;
-      const due=srs?srs.dueAt:now+delay;
-      const cards=saved.cards.map(item=>item.id===current.id?{
-       ...item,...(srs?{srs}:{}),due,updatedAt:now,review:item.local?[recalled?'✅ La sé':'🔁 Repasar',sheetDate(due)]:item.review,pending:item.local?undefined:{before:item.pending?.before??item.review,
-        after:[recalled?'✅ La sé':'🔁 Repasar',sheetDate(due)]}
-      }:item);
+      const cards=rated(current,recalled,delay);
       const results=[...practice.results,{term:current.term,recalled}];
       saveSession({...practice,attempt:'',results,finished:results.length>=practice.cards.length},false,cards,recalled?{
        ...saved.board,[current.id]:{term:current.term,translation:current.translation,example:current.example}
@@ -633,7 +627,37 @@
   return {meanings:[...new Set(matches.map(card=>card.translation))],phrase:term.includes(' '),
    example:matches.find(card=>card.example)?.example||''};
  }
- window.klevyVocabulary={prepareGoogle:prepare,authorizeDrive:()=>accessToken(googleConfig(),'select_account'),lookup,scene:container=>chalkboard(container,true),open:quick=>draw('',quick),resume(){
+ function rated(current,recalled,delay){
+      const now=Date.now();
+      const srs=current.local?window.klevyDaily.nextSchedule(saved.cards.find(c=>c.id===current.id),recalled,now):null;
+      const due=srs?srs.dueAt:now+delay;
+      const cards=saved.cards.map(item=>item.id===current.id?{
+       ...item,...(srs?{srs}:{}),due,updatedAt:now,review:item.local?[recalled?'✅ La sé':'🔁 Repasar',sheetDate(due)]:item.review,pending:item.local?undefined:{before:item.pending?.before??item.review,
+        after:[recalled?'✅ La sé':'🔁 Repasar',sheetDate(due)]}
+      }:item);
+      return cards;
+ }
+ // Only opaque references are copied to a daily plan, never sheet contents.
+ function ref(card){
+  let h=2166136261;
+  for(const ch of card.id)h=Math.imul(h^ch.codePointAt(0),16777619);
+  return (h>>>0).toString(36);
+ }
+ function available(){
+  const reserved=new Set(practice&&!practice.finished?practice.cards.map(c=>c.id):[]);
+  return saved.cards.filter(c=>!c.inactive&&c.due<=Date.now()&&!reserved.has(c.id))
+    .sort((a,b)=>Number(!!b.local)-Number(!!a.local)||a.due-b.due);
+ }
+ const guided={
+  due:()=>available().slice(0,3).map(ref),
+  card:id=>{const c=available().find(x=>ref(x)===id);return c&&{...c,gap:gapExample(c)}},
+  rate(id,ok){
+   const c=available().find(x=>ref(x)===id);
+   if(!c||busy)throw Error('Unavailable');
+   write({...saved,cards:rated(c,ok,ok?259200000:3600000),board:ok?{...saved.board,[c.id]:{term:c.term,translation:c.translation,example:c.example}}:saved.board});
+  }
+ };
+ window.klevyVocabulary={guided,prepareGoogle:prepare,authorizeDrive:()=>accessToken(googleConfig(),'select_account'),lookup,scene:container=>chalkboard(container,true),open:quick=>draw('',quick),resume(){
   return practice&&!practice.finished?{position:practice.results.length+1,total:practice.cards.length}:null;
  }};
 })();

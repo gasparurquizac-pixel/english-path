@@ -68,7 +68,16 @@ function best(path,a,b){
    const k=row.type+':'+row.index;
    if(a.answers[k]||b.answers[k])answers[k]=newer(a.answers[k],b.answers[k])||b.answers[k];
   }
-  return {...win,answers,speakingDone:!!(a.speakingDone||b.speakingDone),writingDone:!!(a.writingDone||b.writingDone)};
+  const sessions=[a.guided,b.guided].filter(x=>Array.isArray(x?.items)&&x.results);
+  const progressOf=x=>Number(!!x.completedAt)*100+Object.keys(x.results).length;
+  const guided=sessions.sort((x,y)=>progressOf(y)-progressOf(x)||x.startedAt-y.startedAt)[0];
+  if(guided){
+   for(const other of sessions.slice(1))for(const item of guided.items){
+    const r=other.results[item.id];
+    if(r&&(!guided.results[item.id]||r.at>guided.results[item.id].at))guided.results[item.id]=r;
+   }
+  }
+  return {...win,guided,answers,speakingDone:!!(a.speakingDone||b.speakingDone),writingDone:!!(a.writingDone||b.writingDone)};
  }
  if(path==='news.drafts'&&a.quizKey===b.quizKey){
   const position=x=>(x.choices?.length||0)*10+(x.position||0)+(x.stage||0);
