@@ -63,6 +63,21 @@
   };
  }
  function mountReview(parent){
+  const english=window.klevyMode?.english;
+  const level=state.level;
+  const list=node('section','',parent);
+  node('h3',english?'Exercises to retry':'Ejercicios para volver a intentar',list);
+  const actions=node('div','',list);
+  actions.className='simple-menu';
+  for(const [type,name] of Object.entries({'Gramática':'Grammar','Vocabulario':'Vocabulary','Lectura':'Reading','Escucha':'Listening'})){
+   const count=data[level][type].filter((q,i)=>state.practice[level+':'+type+':'+i]?.correct===false).length;
+   if(count)button(actions,(english?name:type)+' · '+count,()=>{
+    window.englishPathApp.choose(type,'all','errors');
+    window.scrollTo(0,0);
+   });
+  }
+  if(!actions.childElementCount)node('p',english?'No pending mistakes in '+level+'.':'No hay errores pendientes en '+level+'.',list);
+  node('h3',english?'Saved corrections':'Correcciones guardadas',parent);
   const formArea=node('div','',parent);
   const review=node('section','',parent);
   function show(){

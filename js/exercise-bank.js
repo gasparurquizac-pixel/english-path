@@ -79,7 +79,7 @@ G('Relativas avanzadas','Lo que se refiere a toda la oración previa se expresa 
 G('Énfasis','Una oración hendida con What ... was destaca una acción.',p=>[`What ${p.n} needed most ___ a quiet place to work.`,'was','were to','did']),
 G('Énfasis','It was ... who/that destaca la persona que realizó la acción.',p=>[`It was the ${p.job} ___ first noticed the error.`,'who','which','whose']),
 G('Comparaciones avanzadas','The + comparativo ... the + comparativo expresa cambios relacionados.',p=>[`The more carefully you check ${p.thing}, ___ mistakes you will miss.`,'the fewer','the less of','fewer than']),
-G('Comparaciones avanzadas','No longer significa que una situación ya no continúa.',p=>[`${p.n} ___ works as a ${p.job}; that job ended last year.`,'no longer','not longer','any longer does']),
+G('Comparaciones avanzadas','No longer significa que una situación ya no continúa.',p=>[`${p.n} ___ works as ${/^[aeiou]/i.test(p.job)?'an':'a'} ${p.job}; that job ended last year.`,'no longer','not longer','any longer does']),
 G('Concesión','Even though introduce una oración de contraste.',p=>[`___ ${p.thing} was incomplete, it was still useful.`,'Even though','In spite of','Despite of']),
 G('Concesión','Despite the fact that permite introducir una oración completa tras despite.',p=>[`Despite the fact ___ the ${p.item} was expensive, it sold well.`,'that','which','of']),
 G('Causa y consecuencia','Owing to va seguido de sustantivo o -ing.',p=>[`The meeting in ${p.city} was cancelled owing to ___ .`,'staff shortages','staff were absent','because of staff']),
@@ -491,18 +491,74 @@ for(const item of q)data[level]['Escucha'].push(make(item[0],item[1],item[2],ite
 })();
 
 (()=>{
+// The original 75 entries in each set predate topic metadata. Keep their IDs.
+const foundations={
+ B1:{
+  grammar:'Pasado simple y perfecto|Primer condicional|Voz pasiva|Consejos y obligación|Comparativos y superlativos|Pasado continuo|Cantidad|Pasado simple y perfecto|Infinitivo y gerundio|Estilo indirecto',
+  patterns:'Pasado simple y perfecto|Pasado continuo|Primer condicional|Segundo condicional|Voz pasiva|Comparativos y superlativos|Cantidad|Infinitivo y gerundio|Used to|Oraciones relativas|Consejos y obligación|Pasado simple y perfecto|Planes y predicciones',
+  vocab:'Phrasal verbs|Intereses|Decisiones|Viajes|Préstamos|Phrasal verbs|Compras|Viajes|Citas|Phrasal verbs',
+  pairs:'Compras|Decisiones|Aprendizaje|Percepción|Comunicación|Comunicación|Decisiones|Decisiones|Servicios|Servicios|Servicios|Comunicación|Comunicación|Comunicación|Relaciones|Relaciones|Relaciones|Aprendizaje|Préstamos|Préstamos|Compras|Viajes|Comunicación|Viajes|Citas|Trabajo|Relaciones|Viajes|Trabajo|Emociones|Emociones|Citas|Citas',
+  contexts:'Motivos|Citas y horarios|Ubicación|Requisitos|Transporte|Requisitos|Condiciones|Motivos|Requisitos|Ubicación|Propósito|Citas y horarios|Motivos',
+  reading:'Motivos|Transporte|Requisitos|Motivos|Citas y horarios|Detalles|Motivos|Condiciones|Hábitos|Condiciones',
+  listening:'Citas y horarios|Pedidos|Motivos|Transporte|Pronósticos|Cambios|Requisitos|Ubicación|Propósito|Instrucciones'
+ },
+ B2:{
+  grammar:'Condicionales avanzados|Futuro perfecto|Inversión|Deseos y arrepentimientos|Modales perfectos|Concesión|Causativa|Condicionales mixtos|Subjuntivo|Relativas avanzadas',
+  patterns:'Condicionales avanzados|Condicionales mixtos|Inversión|Deseos y arrepentimientos|Deseos y arrepentimientos|Pasiva avanzada|Causativa|Concesión|Subjuntivo|Inversión|Relativas avanzadas|Futuro perfecto|Modales perfectos',
+  vocab:'Evaluación|Expresiones académicas|Expresiones académicas|Expresiones académicas|Inglés profesional|Evidencia|Negociación|Evaluación|Decisiones|Evidencia',
+  pairs:'Comunicación|Resolución de problemas|Inglés profesional|Planificación|Evaluación|Comunicación|Inglés profesional|Comunicación|Decisiones|Resolución de problemas|Inglés profesional|Inglés profesional|Argumentación|Inglés profesional|Resolución de problemas|Planificación|Decisiones|Evaluación|Argumentación|Argumentación|Magnitud|Duración|Riesgo|Magnitud|Evaluación|Evaluación|Evidencia|Argumentación|Evidencia|Percepción|Planificación|Decisiones|Argumentación',
+  contexts:'Límites de la evidencia|Objeciones|Contraste de posturas|Inferencias|Condiciones|Límites de la evidencia|Contraste de posturas|Distinciones|Causa y efecto|Límites de la evidencia|Límites de la evidencia|Inferencias|Recomendaciones',
+  reading:'Objeciones|Prioridades|Actitud|Límites de la evidencia|Inferencias|Causa y efecto|Inferencias|Contraste de posturas|Recomendaciones|Objeciones',
+  listening:'Recomendaciones|Inferencias|Causa y efecto|Actitud|Intención|Inferencias|Causa y efecto|Actitud|Causa y efecto|Prioridades'
+ }
+};
+for(const [level,labels] of Object.entries(foundations)){
+ for(const [type,initial,group] of [['Gramática','grammar','patterns'],['Vocabulario','vocab','pairs'],['Lectura','reading','contexts'],['Escucha','listening','contexts']]){
+  const list=data[level][type],size=group==='pairs'?2:5;
+  for(let i=0;i<75;i++){
+   const q=list[i],block=Math.floor((i-10)/size);
+   q[5]??={};
+   q[5].topic??=i<10?labels[initial].split('|')[i]:labels[group].split('|')[block];
+   if(i>=10)q[5].family=level+':'+group+':'+block;
+  }
+ }
+}
 const cache=new WeakMap();state.variety={seen:[],records:{},...state.variety};
 const normalize=x=>String(x||'').toLowerCase().replace(/\[[^\]]*\]/g,'').replace(/[’‘]/g,"'").replace(/\d+(?:[:.,]\d+)*/g,'#').replace(/[^a-záéíóúñ'#]+/g,' ').trim();
 const tokens=s=>new Set(normalize(s).split(' ').filter(x=>x.length>1));
 function similarity(a,b){if(!a.size||!b.size)return 0;let n=0;for(const t of a)if(b.has(t))n++;return n/(a.size+b.size-n)}
 function feature(row){const q=row.q;if(cache.has(q))return cache.get(q);const f={type:row.type,topic:q[5]?.topic||'Repaso general',prompt:tokens(q[0]),explanation:normalize(q[3]),text:tokens(q[5]?.audio||q[4]),answer:normalize(q[1][q[2]])};cache.set(q,f);return f}
-function alike(a,b){if(a.type!==b.type)return false;const x=feature(a),y=feature(b);if(x.text.size>15&&y.text.size>15&&similarity(x.text,y.text)>=.68)return true;if(x.topic!==y.topic)return false;if(x.explanation&&x.explanation===y.explanation)return true;return similarity(x.prompt,y.prompt)>=.64||(x.answer===y.answer&&similarity(x.prompt,y.prompt)>=.4)}
+function alike(a,b){
+ const family=a.q[5]?.family;
+ if(family&&family===b.q[5]?.family)return true;
+ if(a.type!==b.type)return false;
+ const x=feature(a),y=feature(b);
+ if(x.text.size&&similarity(x.text,y.text)===1)return true;
+ if(a.type==='Vocabulario'){
+  const term=q=>normalize(q[5]?.vocabulary?.term||q[0].match(/significa «([^»]+)»/)?.[1]||q[3].match(/^([a-z -]+):/i)?.[1]);
+  const left=term(a.q),right=term(b.q);
+  if(left&&left===right)return true;
+  if(x.topic===y.topic&&[...x.prompt].some(w=>w.length>=6&&y.prompt.has(w)&&!['choose','should','meaning','significa','correct','following','sentence','context','palabra','inglesa'].includes(w)))return true;
+ }
+ if(a.type==='Gramática'&&x.topic===y.topic&&x.answer===y.answer)return true;
+ if(x.text.size>15&&y.text.size>15&&similarity(x.text,y.text)>=.68)return true;if(x.topic!==y.topic)return false;if(x.explanation&&x.explanation===y.explanation)return true;return similarity(x.prompt,y.prompt)>=.64||(x.answer===y.answer&&similarity(x.prompt,y.prompt)>=.4)}
 const key=r=>r.type+':'+r.index;
-function recent(level){return state.variety.seen.filter(x=>x.level===level).slice(-24).map(x=>({type:x.type,index:x.index,q:data[level]?.[x.type]?.[x.index]})).filter(x=>x.q)}
+function recent(level){
+ const history=state.variety.seen.filter(x=>x.level===level).slice(-24);
+ for(const [key,r] of Object.entries(state.practice||{})){
+  const [l,type,index]=key.split(':');
+  if(l===level&&r.lastAt)history.push({type,index:Number(index),at:r.lastAt});
+ }
+ const ids=new Set();
+ return history.sort((a,b)=>b.at-a.at).filter(x=>{
+  if(ids.has(key(x))||!data[level]?.[x.type]?.[x.index])return false;
+  ids.add(key(x));return true;
+ }).slice(0,24).map(x=>({...x,q:data[level][x.type][x.index]}));
+}
 function selectRows(rows,count,{level=state.level,already=[]}={}){const picked=[],used=new Set(already.map(key)),all=already.map(r=>({...r,q:r.q||data[level]?.[r.type]?.[r.index]})).filter(x=>x.q),history=recent(level);const candidates=rows.filter(r=>r.q&&!used.has(key(r)));const topics={};for(const r of all){const k=r.type+':'+feature(r).topic;topics[k]=(topics[k]||0)+1}
 for(const avoidRecent of [true,false]){while(picked.length<count){const possible=candidates.filter(r=>!used.has(key(r))&&!all.some(x=>alike(r,x))&&(!avoidRecent||!history.some(x=>alike(r,x))));if(!possible.length)break;possible.sort((a,b)=>(topics[a.type+':'+feature(a).topic]||0)-(topics[b.type+':'+feature(b).topic]||0));const r=possible[0];picked.push(r);all.push(r);used.add(key(r));const t=r.type+':'+feature(r).topic;topics[t]=(topics[t]||0)+1}}return picked}
 function remember(level,type,index){if(!data[level]?.[type]?.[index])return;state.variety.seen.push({level,type,index,at:Date.now()});state.variety.seen=state.variety.seen.slice(-80);save()}
-window.klevyVariety={alike,selectRows,remember,normalize,feature};
+window.klevyVariety={alike,recent,selectRows,remember,normalize,feature};
 })();
 
 (()=>{

@@ -40,9 +40,25 @@ function best(path,a,b){
  if(path==='study.read')return a||b;
  if(path==='study.checks')return a;
  if(path==='weekly'){
-  const answered=x=>x.items.filter(q=>Number.isInteger(q.choice)).length;
-  if(!!a.completedAt!==!!b.completedAt)return a.completedAt?a:b;
-  return answered(b)>answered(a)?b:a;
+  // Merge by exercise, even when the two devices drew different questions.
+  const id=q=>q.type+':'+q.index;
+  const cmp=(x,y)=>x===y?0:x<y?-1:1;
+  const runs=[a,b].sort((x,y)=>Number(!!y.completedAt)-Number(!!x.completedAt)||
+    (x.startedAt||0)-(y.startedAt||0)||cmp(JSON.stringify(x.items),JSON.stringify(y.items)));
+  const rows=new Map();
+  for(const run of runs)for(const row of run.items){
+   const old=rows.get(id(row));
+   if(!old||Number.isInteger(row.choice)&&(!Number.isInteger(old.choice)||
+     stamp(row)>stamp(old)||stamp(row)===stamp(old)&&row.choice<old.choice))rows.set(id(row),row);
+  }
+  const ordered=[...rows.values()];
+  const done=ordered.filter(q=>Number.isInteger(q.choice));
+  // A challenge has eight slots. Extra answers remain in the practice history.
+  const size=runs[0].completedAt?Math.max(done.length,runs[0].items.length):Math.max(done.length,a.items.length,b.items.length);
+  const items=[...done,...ordered.filter(q=>!Number.isInteger(q.choice))].slice(0,Math.min(8,size));
+  const result={...runs[0],items};
+  if(done.length>=items.length)result.completedAt=Math.max(1,stamp(a),stamp(b),...done.map(stamp));
+  return result;
  }
  if(path==='daily.plans'){
   const progress=p=>count(p.answers)+Number(!!p.speakingDone)+Number(!!p.writingDone);

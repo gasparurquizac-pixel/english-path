@@ -596,12 +596,14 @@
     example.append(phrase);
    }
    for(const [label,delay,recalled] of [['Me costó',3600000,false],['La recordé',86400000*3,true]]){
-    const rating=action(label,()=>{
+    const rating=action(window.klevyMode?.english?(recalled?'I remembered':'That was hard'):label,()=>{
      if(busy)return;
      try{
-      const due=current.local?new Date(new Date().setHours(24,0,0,0)).getTime():Date.now()+delay;
+      const now=Date.now();
+      const srs=current.local?window.klevyDaily.nextSchedule(saved.cards.find(c=>c.id===current.id),recalled,now):null;
+      const due=srs?srs.dueAt:now+delay;
       const cards=saved.cards.map(item=>item.id===current.id?{
-       ...item,due,updatedAt:Date.now(),review:item.local?[recalled?'✅ La sé':'🔁 Repasar',sheetDate(due)]:item.review,pending:item.local?undefined:{before:item.pending?.before??item.review,
+       ...item,...(srs?{srs}:{}),due,updatedAt:now,review:item.local?[recalled?'✅ La sé':'🔁 Repasar',sheetDate(due)]:item.review,pending:item.local?undefined:{before:item.pending?.before??item.review,
         after:[recalled?'✅ La sé':'🔁 Repasar',sheetDate(due)]}
       }:item);
       const results=[...practice.results,{term:current.term,recalled}];

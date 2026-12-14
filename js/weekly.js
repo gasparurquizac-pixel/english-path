@@ -16,6 +16,8 @@ const score=(l,items)=>items.filter(q=>correct(l,q)).length;
 function selection(l,date,done){
  const exclude=new Set((state.daily?.plans?.[window.klevyDaily.today()+':'+l]?.items||[]).map(id));
  const rows=[];
+ const recent=window.klevyVariety.recent?.(l)||[];
+ const pending=Object.entries(data[l]).flatMap(([type,questions])=>questions.flatMap((q,index)=>exclude.has(id({type,index}))?[{type,index,q}]:[]));
  for(const type of skills)data[l][type].forEach((q,index)=>{
   if(!state.practice[l+':'+type+':'+index]&&!done.some(x=>x.type===type&&x.index===index))rows.push({type,index,q});
  });
@@ -31,7 +33,12 @@ function selection(l,date,done){
    if(picks.length===8)break;
    if(picks.filter(x=>x.type===type).length>round)continue;
    const possible=rows.filter(x=>x.type===type&&!used.has(id(x)));
-   const pick=possible.find(x=>!picks.some(y=>y.type===type&&window.klevyVariety.alike(x,{...y,q:data[l][y.type][y.index]})))||possible[0];
+   const taken=picks.map(y=>({...y,q:data[l][y.type][y.index]}));
+   const fresh=possible.filter(x=>!taken.some(y=>window.klevyVariety.alike(x,y)));
+   const pick=fresh.find(x=>![...recent,...pending,...taken].some(y=>
+     window.klevyVariety.alike(x,y)||x.type===y.type&&x.q[5]?.topic&&x.q[5].topic===y.q[5]?.topic))||
+     fresh.find(x=>!pending.some(y=>window.klevyVariety.alike(x,y))&&!recent.some(y=>window.klevyVariety.alike(x,y)))||
+     fresh.find(x=>!exclude.has(id(x)))||fresh[0];
    if(pick){used.add(id(pick));picks.push({type,index:pick.index})}
   }
  }
