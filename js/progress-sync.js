@@ -3,7 +3,7 @@
 const store=window.klevyStorage,backup=window.klevyBackup;
 const drive='https://www.googleapis.com/drive/v3/',upload='https://www.googleapis.com/upload/drive/v3/files';
 const daysKey='klevy-practice-days-v1',correctionsKey='klevy-corrections-v1',metaKey='klevy-drive-sync-v1';
-const maps=['practice','study.read','study.checks','skills.speaking','skills.writing','notebook','variety.records','context.lessons','conversations.records','listening.records','news.records','news.drafts','daily.plans'];
+const maps=['weekly','practice','study.read','study.checks','skills.speaking','skills.writing','notebook','variety.records','context.lessons','conversations.records','listening.records','news.records','news.drafts','daily.plans'];
 const count=x=>Object.keys(x||{}).length;
 const stamp=r=>Math.max(0,...['lastAt','savedAt','completedAt','updatedAt','createdAt','startedAt'].map(k=>Number(r?.[k])||0));
 const newer=(a,b)=>stamp(b)>stamp(a)?b:a;
@@ -39,6 +39,11 @@ function best(path,a,b){
  if(a===undefined)return b;
  if(path==='study.read')return a||b;
  if(path==='study.checks')return a;
+ if(path==='weekly'){
+  const answered=x=>x.items.filter(q=>Number.isInteger(q.choice)).length;
+  if(!!a.completedAt!==!!b.completedAt)return a.completedAt?a:b;
+  return answered(b)>answered(a)?b:a;
+ }
  if(path==='daily.plans'){
   const progress=p=>count(p.answers)+Number(!!p.speakingDone)+Number(!!p.writingDone);
   const win=progress(b)>progress(a)?b:progress(a)>progress(b)?a:stamp(a)<=stamp(b)?a:b;

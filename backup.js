@@ -27,7 +27,7 @@ function safeTree(value,depth=0,budget={nodes:0}){
 }
 function httpURL(value,nasa=false){
  if(!text(value))return false;
- try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)&&!u.username&&!u.password&&(!nasa||(u.protocol==='https:'&&(u.hostname==='nasa.gov'||u.hostname.endsWith('.nasa.gov'))))}catch{return false}
+ try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)&&!u.username&&!u.password&&(!nasa||(u.protocol==='https:'&&(u.hostname==='nasa.gov'||u.hostname.endsWith('.nasa.gov')||u.hostname==='www.theguardian.com')))}catch{return false}
 }
 function records(map,check){if(map===undefined)return;require(object(map));for(const record of Object.values(map)){require(object(record));check?.(record)}}
 function schedule(value){require(object(value));for(const k of ['dueAt','streak','intervalDays'])optional(value,k,number);optional(value,'lastDay',text)}
@@ -81,6 +81,16 @@ function newsDraft(record,draft=false){common(record);if(draft)require(level(rec
 function validate(data){
  require(object(data)&&level(data.level)&&integer(data.answers)&&integer(data.correct)&&list(data.completed),'Este archivo no contiene una copia reconocible de Klevy.');
  safeTree(data);require(storage.valid(data));
+ if(data.weekly){
+  require(object(data.weekly));
+  for(const [k,run] of Object.entries(data.weekly)){
+   require(/^B[12]:\d{4}-\d{2}-\d{2}$/.test(k)&&Array.isArray(run?.items)&&run.items.length<=8&&run.items.length>0);
+   for(const q of run.items){
+    require(['Gramática','Vocabulario','Lectura','Escucha'].includes(q?.type)&&integer(q.index)&&window.klevyWeekly?.validItem(k.slice(0,2),q));
+    if(run.completedAt||own(q,'choice'))require(integer(q.choice)&&q.choice<3);
+   }
+  }
+ }
  records(data.practice,common);records(data.practiceArchive,r=>{if(r.record!==undefined){require(object(r.record));common(r.record)}});
  if(data.contentRevisions)for(const v of Object.values(data.contentRevisions)){
   require(integer(v));require(v<=(window.klevyContentReview?.revision||2),'Esta copia usa contenidos más nuevos. Actualizá Klevy antes de restaurarla.');

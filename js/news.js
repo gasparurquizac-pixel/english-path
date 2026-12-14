@@ -5,7 +5,7 @@ const day=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Bueno
 const date=s=>new Intl.DateTimeFormat('es-AR',{timeZone:'America/Argentina/Buenos_Aires',dateStyle:'medium',timeStyle:'short'}).format(new Date(s));
 function ensure(){state.news={selections:{},drafts:{},records:{},...state.news};for(const k of ['selections','drafts','records'])state.news[k]=state.news[k]||{}}
 function saveNews(){if(save())return true;const el=document.querySelector('#news-status');if(el)el.textContent='No se pudo guardar en este navegador. Tu progreso sigue disponible durante esta sesión.';return false}
-function valid(p){if(!p||p.version!==1||!p.article)return false;const a=p.article;try{const u=new URL(a.url);return u.protocol==='https:'&&(u.hostname==='nasa.gov'||u.hostname.endsWith('.nasa.gov'))&&a.id===a.url&&typeof a.title==='string'&&typeof a.excerpt==='string'&&a.excerpt.length>=40&&a.excerpt.length<=3000&&a.title.length<400&&Number.isFinite(Date.parse(a.publishedAt))&&Date.parse(a.publishedAt)<=Date.now()+60000&&Number.isFinite(Date.parse(p.checkedAt))}catch{return false}}
+function valid(p){if(!p||p.version!==1||!p.article)return false;const a=p.article;try{const u=new URL(a.url);return u.protocol==='https:'&&!u.username&&!u.password&&(u.hostname==='nasa.gov'||u.hostname.endsWith('.nasa.gov')||u.hostname==='www.theguardian.com')&&a.id===a.url&&typeof a.title==='string'&&typeof a.excerpt==='string'&&a.excerpt.length>=40&&a.excerpt.length<=3000&&a.title.length<400&&Number.isFinite(Date.parse(a.publishedAt))&&Date.parse(a.publishedAt)<=Date.now()+60000&&Number.isFinite(Date.parse(p.checkedAt))}catch{return false}}
 async function getJSON(url){const r=await fetch(url,{cache:'no-cache',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('fetch');return r.json()}
 const publishedSnapshot='https://raw.githubusercontent.com/gasparurquizac-pixel/english-path/main/news/latest.json';
 const onGitHubPages=location.hostname==='gasparurquizac-pixel.github.io';
@@ -24,13 +24,13 @@ async function load(){
   }else{
    let bundled;
    try{bundled=await getJSON('news/latest.json')}catch{}
-   p=[p,bundled,...Object.values(state.news.selections)].filter(isRecent)
+   p=[p,bundled,...Object.values(state.news.selections)].filter(x=>isRecent(x)&&x.article.publisher==='NASA')
      .sort((a,b)=>Date.parse(b.article.publishedAt)-Date.parse(a.article.publishedAt)
        ||Date.parse(b.checkedAt)-Date.parse(a.checkedAt))[0];
    if(!p)throw Error('unavailable');
    p={...p,fallback:true};
   }
-try{curatedPromise=curatedPromise||getJSON('news/curated.json').catch(()=>{curatedPromise=null;return {}});const all=await curatedPromise;p.adaptation=all[p.article.id]||p.adaptation||null}catch{}state.news.selections[d]=p;for(const k of Object.keys(state.news.selections).sort().slice(0,-7))delete state.news.selections[k];saveNews();return p})().finally(()=>{loading=null});return loading}
+try{curatedPromise=curatedPromise||getJSON('news/curated.json').catch(()=>{curatedPromise=null;return {}});const all=await curatedPromise;p.adaptation=all[p.article.id]||p.adaptation||null}catch{}state.news.selections[d]=p;trimSelections();saveNews();return p})().finally(()=>{loading=null});return loading}
 function media(){window.klevyProductive.cleanup();window.klevyWordHelp?.close();root.querySelectorAll('audio').forEach(a=>a.pause());stopVoice()}
 function cancel(){epoch++;media();current=null;payload=null}
 function back(){const b=document.querySelector('#simple-back');b.hidden=false;b.textContent='← Hoy';b.onclick=()=>window.klevySimple.today()}
@@ -40,12 +40,73 @@ function newsLabel(a){
  if(state.news.records[key]?.quizKey)return 'Ver resultado';
  return state.news.drafts[key]?.stage===1?'Continuar preguntas':'Leer y practicar';
 }
-function attach(){const host=root.querySelector('[data-simple-screen="today"]');if(!host||document.querySelector('#news-daily'))return;const d=document.createElement('details');d.id='news-daily';d.className='simple-details';d.innerHTML='<summary>El inglés de hoy · una noticia para practicar</summary><div id="news-teaser"></div>';const plan=host.querySelector('.simple-details');host.insertBefore(d,plan);d.ontoggle=()=>{if(d.open)teaser(d)};load().then(({article})=>{if(!d.isConnected)return;const preview=document.createElement('span');preview.className='news-preview';preview.lang='en';preview.textContent=(newsLabel(article)==='Ver resultado'?'✓ Completada · ':'')+article.title;d.querySelector('summary').append(preview)}).catch(()=>{})}
-async function teaser(detail){const box=detail.querySelector('#news-teaser');box.innerHTML='<p class="simple-note" role="status">Buscando una lectura reciente…</p>';try{const p=await load();if(!box.isConnected)return;box.innerHTML=`<p class="news-headline" lang="en">${E(p.article.title)}</p><p class="simple-note">${E(p.article.publisher)} · Publicado: ${E(date(p.article.publishedAt))}</p>${p.fallback?`<p class="simple-note" role="status">No se pudo actualizar. Última selección guardada, consultada el ${E(date(p.checkedAt))}.</p>`:''}<button id="news-open" type="button">${newsLabel(p.article)}</button>`;box.querySelector('button').onclick=()=>open(p)}catch{if(!box.isConnected)return;box.innerHTML='<p role="status">No pudimos cargar una noticia. Podés seguir con tu práctica de hoy.</p><button id="news-retry">Volver a intentar</button>';box.querySelector('button').onclick=()=>teaser(detail)}}
-async function open(p){media();const ticket=++epoch;if(!valid(p)){page('Preparando la lectura','<p role="status">Buscando la selección…</p>');try{p=await load()}catch{if(ticket!==epoch)return;page('No pudimos actualizar','<p>Podés volver a Hoy y continuar tu práctica. Tu progreso se conserva.</p>');return}}if(ticket!==epoch)return;payload=p;ensure();const k=state.level+':'+p.article.id;current=state.news.drafts[k]||state.news.records[k];if(!current){current={level:state.level,id:p.article.id,stage:0,comprehension:'',opinion:'',checks:[],startedAt:Date.now()};state.news.drafts[k]=current;saveNews()}render()}
+const topics={ai:['IA','AI'],tech:['Tecnología','Tech'],economy:['Economía','Economy'],sports:['Deportes','Sports'],travel:['Viajes','Travel'],world:['Actualidad','World'],space:['Espacio','Space']};
+const offline={"ai":{"id":"https://www.theguardian.com/australia-news/2026/dec/14/artificial-intelligence-david-shoebridge-albanese-cyber-attacks-hacks","url":"https://www.theguardian.com/australia-news/2026/dec/14/artificial-intelligence-david-shoebridge-albanese-cyber-attacks-hacks","title":"‘Gambling with our survival’: Greens call for urgent AI controls as Albanese meets OpenAI and Anthropic bosses","excerpt":"Exclusive: David Shoebridge rejects Labor’s mooted copyright reforms, potentially dooming its artificial intelligence plans","publisher":"The Guardian","publishedAt":"2026-12-14T05:10:05.000Z","feed":"https://www.theguardian.com/technology/artificialintelligenceai/rss","textKind":"publisher-excerpt"},"tech":{"id":"https://www.theguardian.com/technology/2026/dec/14/meta-down-instagram-facebook-whatsapp-outage-reported-us-australia","url":"https://www.theguardian.com/technology/2026/dec/14/meta-down-instagram-facebook-whatsapp-outage-reported-us-australia","title":"Meta users around world report problems accessing Instagram, Facebook and WhatsApp","excerpt":"Tens of thousands have reported issues accessing social media platforms, according to outage tracker Downdetector","publisher":"The Guardian","publishedAt":"2026-12-14T09:35:13.000Z","feed":"https://www.theguardian.com/technology/rss","textKind":"publisher-excerpt"},"economy":{"id":"https://www.theguardian.com/business/2026/dec/13/bank-of-england-expected-to-raise-interest-rates-for-second-month-in-row","url":"https://www.theguardian.com/business/2026/dec/13/bank-of-england-expected-to-raise-interest-rates-for-second-month-in-row","title":"Bank of England expected to raise interest rates for second month in row","excerpt":"Decision amid concerns about entrenched inflation comes as households also face steep rise in energy bills","publisher":"The Guardian","publishedAt":"2026-12-13T15:00:07.000Z","feed":"https://www.theguardian.com/business/economics/rss","textKind":"publisher-excerpt"},"world":{"id":"https://www.theguardian.com/world/2026/dec/14/violent-political-gangs-in-kenya-use-tiktok-to-advertise-their-services","url":"https://www.theguardian.com/world/2026/dec/14/violent-political-gangs-in-kenya-use-tiktok-to-advertise-their-services","title":"Goons for hire: gangs using TikTok to advertise services to Kenyan politicians","excerpt":"Organised groups known as ‘goons’ – recruited by politicians to intimidate rivals – are moving online, research finds","publisher":"The Guardian","publishedAt":"2026-12-14T06:00:27.000Z","feed":"https://www.theguardian.com/world/rss","textKind":"publisher-excerpt"},"sports":{"id":"https://www.theguardian.com/sport/2026/dec/13/anthony-joshua-tyson-fury-lennox-lewis-retirement","url":"https://www.theguardian.com/sport/2026/dec/13/anthony-joshua-tyson-fury-lennox-lewis-retirement","title":"Anthony Joshua finally beat Tyson Fury. What more does he have to prove?","excerpt":"Anthony Joshua waited years to fight Tyson Fury. After a dreary win in Cardiff, he has a chance to leave boxing on his own…","publisher":"The Guardian","publishedAt":"2026-12-13T09:00:03.000Z","feed":"https://www.theguardian.com/sport/rss","textKind":"publisher-excerpt"},"travel":{"id":"https://www.theguardian.com/travel/2026/dec/14/aufguss-sauna-spa-break-south-tirol-italy","url":"https://www.theguardian.com/travel/2026/dec/14/aufguss-sauna-spa-break-south-tirol-italy","title":"Towel waving, trancey drum beats and naked bodies: my initiation into the world of Aufguss sauna in the mountains of Italy","excerpt":"Forget steamy serenity, an Aufguss session is ‘like going to a very hot theatre’ with music, comedy and choreography. A spa hotel in South…","publisher":"The Guardian","publishedAt":"2026-12-14T07:00:26.000Z","feed":"https://www.theguardian.com/travel/rss","textKind":"publisher-excerpt"}};
+let serial=0;
+const selected=()=>Object.hasOwn(topics,state.preferences?.newsTopic)?state.preferences.newsTopic:'space';
+async function topicLoad(topic){
+ if(topic==='space')return load();
+ ensure();
+ const d=day(),key=d+':'+topic,cached=state.news.selections[key];
+ if(isRecent(cached)&&!cached.fallback)return cached;
+ let chosen;
+ try{
+  const response=await getJSON('https://klevy.pages.dev/api/topics?topic='+topic);
+  if(response.topic!==topic)throw Error('topic');
+  const choices=response.articles.map(article=>({version:1,selectionDay:d,checkedAt:response.checkedAt,article})).filter(isRecent);
+  const used=new Set(Object.entries(state.news.selections).filter(([k])=>!k.startsWith(d+':')).map(([,x])=>x.article.id));
+  chosen=choices.find(p=>!used.has(p.article.id)&&!state.news.records[state.level+':'+p.article.id])||choices[0];
+ }catch{}
+ if(!chosen){
+  const old=Object.entries(state.news.selections).filter(([k,v])=>k.endsWith(':'+topic)&&valid(v)).sort(([a],[b])=>b.localeCompare(a))[0]?.[1];
+  chosen={...(old||{version:1,selectionDay:d,checkedAt:'2026-12-14T10:43:00Z',article:offline[topic]}),fallback:true};
+ }
+ if(!valid(chosen))throw Error('unavailable');
+ state.news.selections[key]=chosen;
+ trimSelections();saveNews();return chosen;
+}
+function trimSelections(){
+ for(const k of Object.keys(state.news.selections).sort().slice(0,-42))delete state.news.selections[k];
+}
+function attach(){
+ const host=root.querySelector('[data-simple-screen="today"]');
+ if(!host||document.querySelector('#news-daily'))return;
+ const detail=document.createElement('details');detail.id='news-daily';detail.className='simple-details';
+ detail.innerHTML='<summary><span id="news-title"></span><span class="news-preview" lang="en"></span></summary><div class="topic-list" role="group"></div><div id="news-teaser"></div>';
+ host.insertBefore(detail,host.querySelector('.simple-details'));
+ const list=detail.querySelector('.topic-list'),box=detail.querySelector('#news-teaser');
+ const en=window.klevyMode?.english;
+ list.setAttribute('aria-label',en?'Choose a topic':'Elegí un tema');
+ for(const [key,names] of Object.entries(topics)){
+  const b=document.createElement('button');
+  b.type='button';b.dataset.topic=key;b.textContent=names[en?1:0];list.append(b);
+  b.onclick=()=>{if(selected()===key&&box.querySelector('#news-open'))return;state.preferences.newsTopic=key;saveNews();refresh()};
+ }
+ async function refresh(){
+  const ticket=++serial,topic=selected(),name=topics[topic][en?1:0];
+  for(const b of list.children)b.setAttribute('aria-pressed',String(b.dataset.topic===topic));
+  detail.querySelector('#news-title').textContent=(en?'Daily news':'Noticia del día')+' · '+name;
+  const preview=detail.querySelector('.news-preview');
+  preview.textContent='';box.innerHTML='<p role="status">Buscando una lectura reciente…</p>';
+  try{
+   const p=await topicLoad(topic);
+   if(ticket!==serial||!detail.isConnected)return;
+   const label=newsLabel(p.article);
+   preview.textContent=(label==='Ver resultado'?(en?'✓ Completed · ':'✓ Completada · '):'')+p.article.title;
+   box.innerHTML=`<p class="simple-note">${E(p.article.publisher)} · ${E(date(p.article.publishedAt))}</p>${p.fallback?'<p class="simple-note">Lectura guardada. No se pudo actualizar la fuente.</p>':''}<button class="primary" id="news-open">${label}</button>`;
+   box.querySelector('button').onclick=()=>open(p);
+  }catch{
+   if(ticket!==serial||!detail.isConnected)return;
+   box.innerHTML='<p>No pudimos cargar esta lectura. Elegí otro tema o reintentá.</p><button>Volver a intentar</button>';
+   box.querySelector('button').onclick=refresh;
+  }
+ }
+ refresh();
+}
+async function open(p){media();const ticket=++epoch;if(!valid(p)){page('Preparando la lectura','<p role="status">Buscando la selección…</p>');try{p=await topicLoad(selected())}catch{if(ticket!==epoch)return;page('No pudimos actualizar','<p>Podés volver a Hoy y continuar tu práctica. Tu progreso se conserva.</p>');return}}if(ticket!==epoch)return;payload=p;ensure();const k=state.level+':'+p.article.id;current=state.news.drafts[k]||state.news.records[k];if(!current){current={level:state.level,id:p.article.id,stage:0,comprehension:'',opinion:'',checks:[],startedAt:Date.now()};state.news.drafts[k]=current;saveNews()}render()}
 function adaptation(){return payload.adaptation?.[current.level]||null}
 function metadata(){const a=payload.article;return `<p class="simple-note">${E(a.publisher)} · Publicado: ${E(date(a.publishedAt))}</p>${payload.fallback?`<p class="news-stale" role="status">Selección guardada. No pudimos actualizarla; última consulta: ${E(date(payload.checkedAt))}.</p>`:Date.now()-Date.parse(a.publishedAt)>7*864e5?'<p class="news-stale">Esta publicación tiene más de una semana. Se muestra la última lectura disponible.</p>':''}`}
-function source(){const a=payload.article;return `<details class="simple-details"><summary>Fuente y actualización</summary><p><a href="${E(a.url)}" target="_blank" rel="noopener noreferrer">Abrir publicación original de ${E(a.publisher)} ↗</a></p><p class="simple-note">Consulta de la fuente: ${E(date(payload.checkedAt))}. La selección se consulta al abrir esta sección y queda guardada durante el día en este navegador. Puede repetirse si no hay nuevas publicaciones adecuadas.</p><p class="simple-note">Las nuevas selecciones usan el resumen RSS original. Las adaptaciones, preguntas y ejemplos de Klevy se identifican aparte. Este proyecto no está afiliado a NASA.</p></details>`}
+function source(){const a=payload.article;return `<details class="simple-details"><summary>Fuente y actualización</summary><p><a href="${E(a.url)}" target="_blank" rel="noopener noreferrer">Abrir publicación original de ${E(a.publisher)} ↗</a></p><p class="simple-note">Consulta de la fuente: ${E(date(payload.checkedAt))}. La selección se consulta al abrir esta sección y queda guardada durante el día en este navegador. Puede repetirse si no hay nuevas publicaciones adecuadas.</p><p class="simple-note">Las nuevas selecciones usan el resumen RSS original. Las adaptaciones, preguntas y ejemplos de Klevy se identifican aparte. Klevy no está afiliado a la fuente.</p></details>`}
 function reading(text){return text.split(/\n+/).filter(Boolean).map(p=>`<p lang="en" data-context-sentence data-context-material="news:${E(payload.article.id)}">${E(p)}</p>`).join('')}
 function makeQuiz(article,level,adapted){
  const b2=level==='B2',text=adapted?.text||article.excerpt;
@@ -198,6 +259,6 @@ function render(){
 }
 window.addEventListener('klevy:save-expression',e=>{const id=e.detail.materialId;if(!id?.startsWith('news:'))return;const a=Object.values(state.news.selections).map(p=>p.article).find(a=>a.id===id.slice(5));const n=state.notebook[window.klevyLexicon.normalize(e.detail.term)];if(a&&n){n.source={source:a.publisher+' · '+a.title,url:a.url};saveNews()}});
 const observer=new MutationObserver(attach);observer.observe(root,{childList:true});const originalLevel=level.onchange;level.onchange=e=>{const active=!!current;originalLevel?.(e);if(active)open()};
-const style=document.createElement('style');style.textContent=`.news p{line-height:1.85}.news h2{font-size:25px}.news-reading{border-left:3px solid #8ca174;padding-left:16px;margin:22px 0}.news textarea{display:block;width:100%;font:inherit;padding:12px;border:1px solid #c9d4c6;border-radius:10px;margin:10px 0 16px}.news-check{display:block;padding:10px 0;line-height:1.75}.news-check input{margin-right:8px}.news audio{width:100%;margin:14px 0}.news-record-actions{display:flex;gap:10px;flex-wrap:wrap}.news-stale{padding:12px;border-radius:10px;background:#fff3df;font-size:13px}.news-headline{font-weight:600}#news-daily .news-headline{margin-top:18px}.news .options button{width:100%;white-space:normal;text-align:left;line-height:1.45;padding:14px;overflow-wrap:anywhere}.news .options button:disabled{opacity:1}.news .options button.correct{background:#d8f6de!important;color:#134b30!important;border:2px solid #348555!important}.news .options button.wrong{background:#ffe5df!important;color:#84251d!important;border:2px solid #c55042!important}.news .feedback{overflow-wrap:anywhere}.news .feedback p{line-height:1.55;margin:8px 0}.news h3{line-height:1.45}@media(max-width:560px){.news h2{font-size:23px}.news-record-actions button{flex:1}}`;document.head.append(style);ensure();window.klevyNews={attach,open,cancel,load,day,valid,get current(){return current}};attach();
+const style=document.createElement('style');style.textContent=`.topic-list{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}.topic-list button{min-height:42px;padding:8px 13px;font-size:.94rem;border-radius:22px}.topic-list button[aria-pressed=true]{background:var(--progress-fill)!important;color:var(--lifted)!important}#news-open{width:100%;margin-top:6px}.news p{line-height:1.85}.news h2{font-size:25px}.news-reading{border-left:3px solid #8ca174;padding-left:16px;margin:22px 0}.news textarea{display:block;width:100%;font:inherit;padding:12px;border:1px solid #c9d4c6;border-radius:10px;margin:10px 0 16px}.news-check{display:block;padding:10px 0;line-height:1.75}.news-check input{margin-right:8px}.news audio{width:100%;margin:14px 0}.news-record-actions{display:flex;gap:10px;flex-wrap:wrap}.news-stale{padding:12px;border-radius:10px;background:#fff3df;font-size:13px}.news-headline{font-weight:600}#news-daily .news-headline{margin-top:18px}.news .options button{width:100%;white-space:normal;text-align:left;line-height:1.45;padding:14px;overflow-wrap:anywhere}.news .options button:disabled{opacity:1}.news .options button.correct{background:#d8f6de!important;color:#134b30!important;border:2px solid #348555!important}.news .options button.wrong{background:#ffe5df!important;color:#84251d!important;border:2px solid #c55042!important}.news .feedback{overflow-wrap:anywhere}.news .feedback p{line-height:1.55;margin:8px 0}.news h3{line-height:1.45}@media(max-width:560px){.news h2{font-size:23px}.news-record-actions button{flex:1}}`;document.head.append(style);ensure();window.klevyNews={attach,open,cancel,load,day,valid,get current(){return current}};attach();
 })();
 
