@@ -148,6 +148,14 @@ function makeQuiz(article,level,adapted){
   add(prompt,value,others,source);
  }
  const groups=[
+ ['Which issue is mentioned in the report?',['inflation','interest rates','energy bills','unemployment','tax cuts','trade tariffs','housing costs','income tax','wages','rent','debt','exports','mortgages','pensions']],
+ ['Which technology does the text refer to?',['artificial intelligence','social media','chatbots','cloud computing','virtual reality','facial recognition','robotics','smartphones','data centres','video games','electric vehicles','search engines']],
+ ['Which activity is mentioned?',['boxing','hiking','football','cricket','tennis','cycling','swimming','skiing','running','golf','racing','rugby','basketball','surfing','sailing']],
+ ['Which detail appears in the description?',['music','mountains','beaches','hotels','trains','flights','museums','festivals','restaurants','gardens','castles','islands','tourists','a spa','a campsite','snow']],
+ ['Which group of people does the text refer to?',['politicians','voters','workers','teachers','officials','ministers','residents','lawyers','journalists','families','visitors','households','fans','players','travellers']],
+ ['Which organisation appears in the text?',['OpenAI','Google','Meta','Apple','Microsoft','Amazon','Anthropic','Nvidia','Netflix','Downdetector','TikTok','the Bank of England','the United Nations']],
+ ['Which subject is mentioned in the excerpt?',['copyright','privacy','climate change','healthcare','education','immigration','safety','transport','elections','data protection','online advertising']],
+
  ['Which place does the article mention?', ['California','Florida','Texas','Alaska','Australia','Canada','Japan','Europe','India','China','Brazil','Africa','Antarctica','Greenland','Hawaii','Argentina','Houston','Washington']],
  ['Which destination or object in space is mentioned?', ['Mars','the Moon','Venus','Jupiter','Saturn','the Sun','Mercury','Europa','Pluto','the Milky Way']],
  ['Which mission, programme or instrument is named?', ['Artemis','Voyager','Hubble','Apollo','Landsat','Webb','Perseverance','Curiosity','Orion','Parker Solar Probe','Juno','Cassini','Europa Clipper']],
@@ -166,7 +174,16 @@ function makeQuiz(article,level,adapted){
   detail('Which figure does the report give in '+unit+'?',n[0],[v+2,v+5,v+10,v+20].map(i=>i+' '+unit),'El dato que aparece en la lectura es “'+n[0]+'”.');
  }
  // For short or unfamiliar feeds, test the headline and a specific passage.
- const alternatives=['A new weather satellite enters orbit','Scientists study changes in polar ice','Astronauts train for a lunar mission','Engineers test a reusable aircraft','A telescope captures distant galaxies'];
+ const subject=Object.keys(offline).find(k=>offline[k].feed===article.feed);
+ const headlines={
+  ai:['Schools review their rules for using AI tutors','Chip makers compete to power new data centres','Report compares the accuracy of translation tools'],
+  tech:['Phone makers agree on a charging standard','New privacy settings arrive for mobile users','Computer sales grow as prices fall'],
+  sports:['A late goal decides the league title','National team prepares for a new season','Rain delays the tennis final'],
+  economy:['Exports increase as international demand grows','Retailers hire extra staff for the summer','New housing projects attract overseas investors'],
+  travel:['A rail journey through the Swiss Alps','Local guides share their favourite city walks','A weekend exploring the coast by bike'],
+  world:['Local elections draw a record turnout','Neighbouring countries agree on a trade deal','Cities expand public transport networks']
+ };
+ const alternatives=headlines[subject]||['A new weather satellite enters orbit','Scientists study changes in polar ice','Astronauts train for a lunar mission','Engineers test a reusable aircraft','A telescope captures distant galaxies'];
  if(questions.length<2){
   const title=article.title.trim();
   if(title)add('Which headline belongs to this report?',title,alternatives.filter(x=>x.toLowerCase()!==title.toLowerCase()).slice(0,2),'El título original de la noticia es “'+title+'”.');

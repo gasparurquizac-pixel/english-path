@@ -22,9 +22,18 @@ export async function onRequestGet({request}){
  const headers={'Access-Control-Allow-Origin':'*','X-Content-Type-Options':'nosniff'};
  if(!Object.hasOwn(feeds,topic))return Response.json({error:'topic'},{status:400,headers});
  try{
-  const response=await fetch(feeds[topic],{signal:AbortSignal.timeout(7500),headers:{Accept:'application/rss+xml, application/xml'},cf:{cacheEverything:true,cacheTtl:1800}});
-  if(!response.ok)throw Error('feed');
-  const now=Date.now(),articles=parseTopic(await response.text(),topic,now);
+  const now=Date.now();
+  const urls=[feeds[topic]];
+  if(topic==='economy')urls.unshift('https://www.theguardian.com/business/rss');
+  let articles=[];
+  for(const url of urls){
+   try{
+    const response=await fetch(url,{signal:AbortSignal.timeout(4200),headers:{Accept:'application/rss+xml, application/xml'},cf:{cacheEverything:true,cacheTtl:1800}});
+    if(!response.ok)continue;
+    articles=parseTopic(await response.text(),topic,now);
+    if(articles.length)break;
+   }catch{}
+  }
   if(!articles.length)throw Error('empty');
   return Response.json({topic,selectionDay:dayKey(now),checkedAt:new Date(now).toISOString(),articles},{headers:{...headers,'Cache-Control':'public, max-age=600'}});
  }catch{return Response.json({error:'unavailable'},{status:503,headers})}
