@@ -45,20 +45,26 @@ return window.klevyVariety.selectRows(remaining,count,{level:already[0]?.level||
 function makePlan(level,date=today(),now=Date.now()){
 const unit=recommendedUnit(level),all=pool(level),chosen=[],seen=new Set();
 const take=(rows,n,reason)=>{for(const r of chooseBalanced(rows.filter(x=>!seen.has(identity(x))),n,date+level+reason,chosen.map(x=>({...x,level,q:data[level][x.type][x.index]})))){seen.add(identity(r));chosen.push({type:r.type,index:r.index,reason})}};
-const errors=all.filter(x=>x.record?.correct===false&&x.schedule.dueAt<=now);
-const due=all.filter(x=>x.record?.correct===true&&x.schedule.dueAt<=now);
-take(errors,2,'Un error para revisar');take(due,3,'Un tema para retomar');
 const learned=window.englishLessons[level].filter(u=>state.study?.read?.[`${level}:${u.id}`]);
 const relevant=[unit,...learned];
 const introduced=all.filter(x=>!x.record&&relevant.some(u=>u.practice[x.type]?.includes(x.q[5]?.topic)));
 take(introduced,6-chosen.length,'Una pregunta nueva de tu ruta');
-if(chosen.length<6)take([...errors,...due],6-chosen.length,'Un repaso pendiente');
-if(chosen.length<6&&introduced.length===0)take(all.filter(x=>!x.record),6-chosen.length,'Una pregunta nueva');
+if(chosen.length<6)take(all.filter(x=>!x.record),6-chosen.length,'Una pregunta nueva');
 const links=window.klevyProductive.unitLinks[level]?.[unit.id];
-const oral=links?.[0]||window.klevyPracticeTasks.speaking[level][0].id;
-const drafts=window.klevyPracticeTasks.writing[level].map(t=>({id:t.id,record:state.skills.writing[`${level}:${t.id}`]})).filter(x=>x.record?.text?.trim());
-drafts.sort((a,b)=>Number(!!a.record.done)-Number(!!b.record.done)||(Number(a.record.savedAt)||0)-(Number(b.record.savedAt)||0));
-return {version:1,date,level,createdAt:now,unitId:unit.id,items:chosen,answers:{},speakingId:oral,writingId:drafts[0]?.id||links?.[1]||window.klevyPracticeTasks.writing[level][0].id,speakingDone:false,writingDone:false};
+const plan={version:1,date,level,createdAt:now,unitId:unit.id,items:chosen,answers:{}};
+for(const [i,type] of ['speaking','writing'].entries()){
+ const tasks=window.klevyPracticeTasks[type][level];
+ const pending=tasks.filter(t=>!completedTask(level,type,t.id));
+ const draft=type==='writing'&&pending.find(t=>state.skills.writing[level+':'+t.id]?.text?.trim());
+ const task=draft||pending.find(t=>t.id===links?.[i])||pending[0];
+ plan[type+'Id']=(task||tasks[0]).id;
+ plan[type+'Done']=!task;
+}
+return plan;
+}
+function completedTask(level,type,id){
+ const prefix=type==='writing'?'write:':'speak:';
+ return !!(state.skills[type][level+':'+id]?.done||state.variety?.records?.[level+':'+prefix+id]?.lastAt);
 }
 function validPlan(plan,level,date){
 return plan?.version===1&&plan.level===level&&plan.date===date&&Array.isArray(plan.items)&&plan.items.every(x=>types.includes(x.type)&&Number.isInteger(x.index)&&!!data[level][x.type][x.index])&&window.klevyPracticeTasks.speaking[level].some(t=>t.id===plan.speakingId)&&window.klevyPracticeTasks.writing[level].some(t=>t.id===plan.writingId);
@@ -66,7 +72,23 @@ return plan?.version===1&&plan.level===level&&plan.date===date&&Array.isArray(pl
 function getPlan(level=state.level,date=today()){
 const key=planKey(level,date);let p=state.daily.plans[key];
 if(!validPlan(p,level,date)){p=makePlan(level,date);state.daily.plans[key]=p;const keys=Object.keys(state.daily.plans).sort();for(const old of keys.slice(0,Math.max(0,keys.length-60)))delete state.daily.plans[old];persist()}
-if(!p.answers||typeof p.answers!=='object')p.answers={};return p;
+// A response can come from another activity or a restored backup.
+let changed=false;
+if(!p.answers||typeof p.answers!=='object'){p.answers={};changed=true}
+for(const item of p.items){
+ const k=identity(item),record=state.practice[exerciseKey(item.type,item.index,level)];
+ if(record&&!p.answers[k]){
+  p.answers[k]={correct:!!record.correct,at:record.lastAt||p.createdAt};
+  changed=true;
+ }
+}
+for(const type of ['speaking','writing']){
+ if(!p[type+'Done']&&completedTask(level,type,p[type+'Id'])){
+  p[type+'Done']=true;changed=true;
+ }
+}
+if(changed){if(allDone(p))p.completedAt??=Date.now();persist()}
+return p;
 }
 const answered=plan=>plan.items.filter(x=>!!plan.answers[identity(x)]).length;
 const allDone=plan=>answered(plan)===plan.items.length&&plan.speakingDone&&plan.writingDone;

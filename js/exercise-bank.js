@@ -531,21 +531,23 @@ const stats=levelStats(state.level);
 app.innerHTML=`<section class="panel"><small>TU PRÓXIMO PASO · ${state.level}</small><h2>Tu inglés, tema por tema.</h2><p><b>${fmt(allCount())} ejercicios entre B1 y B2.</b> Elegí una habilidad y un tema. Las sesiones separan variantes parecidas y priorizan otros patrones frente a los vistos recientemente. También podés practicar sin opciones y producir tus propias respuestas.</p><div class="stats"><span>${fmt(stats.done)} / ${fmt(stats.total)} practicados en ${state.level}</span><span>${fmt(stats.wrong)} para repasar</span></div><div class="grid">${types.map((t,i)=>`<button class="card" data-type="${t}"><b>${['Aa','✳','▤','♫'][i]} ${t}</b><small>${data[state.level][t].length} ejercicios · ${done(state.level,t)} practicados</small><p class="ep-muted">Elegir tema →</p></button>`).join('')}</div></section>`;
 app.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>choose(b.dataset.type));
 };
-function choose(type,selectedTopic='all',mode=state.preferences.mode){
+function choose(type,selectedTopic='all',mode='new'){
+if(!['errors','review'].includes(mode))mode='new';
 stopVoice();session=null;chosen={type,topic:selectedTopic,mode};
 const list=data[state.level][type],topics=[...new Set(list.map(topic))].sort((a,b)=>a.localeCompare(b,'es'));
-app.innerHTML=`<section class="panel"><button class="ep-back" id="backHome">← Todas las habilidades</button><small style="display:block">${state.level} · ${type}</small><h2>¿Qué querés practicar?</h2><div class="ep-controls"><label>Tema<select id="ep-topic"><option value="all">Todos los temas (${list.length})</option>${topics.map(t=>`<option value="${esc(t)}" ${t===selectedTopic?'selected':''}>${esc(t)} (${list.filter(q=>topic(q)===t).length})</option>`).join('')}</select></label><label>Preguntas por sesión<select id="ep-size">${[5,10,20].map(n=>`<option ${Number(state.preferences.size)===n?'selected':''}>${n}</option>`).join('')}</select></label><label>Modo<select id="ep-mode"><option value="mixed" ${mode==='mixed'?'selected':''}>Mi práctica: nuevas y repaso</option><option value="new" ${mode==='new'?'selected':''}>Solo preguntas nuevas</option><option value="errors" ${mode==='errors'?'selected':''}>Repasar mis errores</option></select></label></div><div id="ep-count" class="ep-muted" aria-live="polite"></div><div class="ep-buttons" style="margin-top:20px"><button class="primary" id="ep-start">Empezar sesión →</button></div><p class="ep-muted">${type==='Escucha'?'El audio usa la voz sintetizada de tu navegador. Podés volver a escucharlo o consultar la transcripción.':type==='Vocabulario'?'Algunos ejercicios de vocabulario incluyen audio para practicar reconocimiento y significado.':'Al terminar cada pregunta vas a ver la respuesta y su explicación.'}</p><details><summary>Ver los temas disponibles</summary><div class="ep-topic-grid" style="margin-top:15px">${topics.map(t=>`<div class="ep-topic"><b>${esc(t)}</b><p>${list.filter(q=>topic(q)===t).length} ejercicios</p></div>`).join('')}</div></details></section>`;
+app.innerHTML=`<section class="panel"><button class="ep-back" id="backHome">← Todas las habilidades</button><small style="display:block">${state.level} · ${type}</small><h2>¿Qué querés practicar?</h2><div class="ep-controls"><label>Tema<select id="ep-topic"><option value="all">Todos los temas (${list.length})</option>${topics.map(t=>`<option value="${esc(t)}" ${t===selectedTopic?'selected':''}>${esc(t)} (${list.filter(q=>topic(q)===t).length})</option>`).join('')}</select></label><label>Preguntas por sesión<select id="ep-size">${[5,10,20].map(n=>`<option ${Number(state.preferences.size)===n?'selected':''}>${n}</option>`).join('')}</select></label><label>Modo<select id="ep-mode"><option value="review" ${mode==='review'?'selected':''}>Repasar las ya hechas</option><option value="new" ${mode==='new'?'selected':''}>Solo preguntas nuevas</option><option value="errors" ${mode==='errors'?'selected':''}>Repasar mis errores</option></select></label></div><div id="ep-count" class="ep-muted" aria-live="polite"></div><div class="ep-buttons" style="margin-top:20px"><button class="primary" id="ep-start">Empezar sesión →</button></div><p class="ep-muted">${type==='Escucha'?'El audio usa la voz sintetizada de tu navegador. Podés volver a escucharlo o consultar la transcripción.':type==='Vocabulario'?'Algunos ejercicios de vocabulario incluyen audio para practicar reconocimiento y significado.':'Al terminar cada pregunta vas a ver la respuesta y su explicación.'}</p><details><summary>Ver los temas disponibles</summary><div class="ep-topic-grid" style="margin-top:15px">${topics.map(t=>`<div class="ep-topic"><b>${esc(t)}</b><p>${list.filter(q=>topic(q)===t).length} ejercicios</p></div>`).join('')}</div></details></section>`;
 const control=s=>document.querySelector(s);
 control('#backHome').onclick=home;
 const update=()=>{
 chosen.topic=control('#ep-topic').value;
 chosen.mode=control('#ep-mode').value;
-state.preferences.mode=chosen.mode;
+state.preferences.mode='new';
 state.preferences.size=Number(control('#ep-size').value);
 save();
 const ids=eligible(),n=ids.length,diverse=window.klevyVariety.selectRows(ids.map(index=>({index,type:chosen.type,q:data[state.level][chosen.type][index]})),state.preferences.size).length;
-control('#ep-count').textContent=n?`${n} preguntas disponibles. La sesión tendrá hasta ${diverse}; se separan variantes con el mismo patrón o texto.`:'No quedan preguntas con estos filtros. Elegí otro tema o cambiá el modo.';
+control('#ep-count').textContent=n?`${n} preguntas disponibles. La sesión tendrá hasta ${diverse}; se separan variantes con el mismo patrón o texto.`:chosen.mode==='new'?'Completaste este tema. Elegí otro o abrí Ajustar duración y modo para repasar.':'Todavía no hay preguntas para este repaso.';
 control('#ep-start').disabled=!n;
+control('#ep-start').textContent=chosen.mode==='new'?'Empezar con preguntas nuevas':'Empezar repaso';
 };
 ['#ep-topic','#ep-mode','#ep-size'].forEach(id=>control(id).onchange=update);
 control('#ep-start').onclick=start;
@@ -555,14 +557,11 @@ function eligible(){
 return data[state.level][chosen.type].map((q,i)=>({q,i})).filter(({q,i})=>{
 if(chosen.topic!=='all'&&topic(q)!==chosen.topic)return false;
 const r=rec(state.level,chosen.type,i);
-return chosen.mode==='errors'?r?.correct===false:chosen.mode==='new'?!r:true;
+return chosen.mode==='errors'?r?.correct===false:chosen.mode==='review'?!!r:!r;
 }).map(x=>x.i);
 }
 function start(){
 const candidates=randomise(eligible());
-if(chosen.mode==='mixed')candidates.sort((a,b)=>{
-const rank=i=>{const r=rec(state.level,chosen.type,i);return !r?0:r.correct?2:1};return rank(a)-rank(b);
-});
 const ids=window.klevyVariety.selectRows(candidates.map(index=>({index,type:chosen.type,q:data[state.level][chosen.type][index]})),state.preferences.size).map(r=>r.index);
 if(!ids.length)return;
 session={level:state.level,type:chosen.type,ids:ids.slice(0,state.preferences.size),index:0,score:0,answered:false};
