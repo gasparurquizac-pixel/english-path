@@ -4,7 +4,7 @@ const root=document.querySelector('#app'),E=s=>String(s??'').replace(/[&<>"']/g,
 const day=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Buenos_Aires',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const date=s=>new Intl.DateTimeFormat('es-AR',{timeZone:'America/Argentina/Buenos_Aires',dateStyle:'medium',timeStyle:'short'}).format(new Date(s));
 function ensure(){state.news={selections:{},drafts:{},records:{},...state.news};for(const k of ['selections','drafts','records'])state.news[k]=state.news[k]||{}}
-function saveNews(){if(save())return true;const el=document.querySelector('#news-status');if(el)el.textContent='No se pudo guardar en este navegador. Tu texto sigue disponible durante esta sesión.';return false}
+function saveNews(){if(save())return true;const el=document.querySelector('#news-status');if(el)el.textContent='No se pudo guardar en este navegador. Tu progreso sigue disponible durante esta sesión.';return false}
 function valid(p){if(!p||p.version!==1||!p.article)return false;const a=p.article;try{const u=new URL(a.url);return u.protocol==='https:'&&(u.hostname==='nasa.gov'||u.hostname.endsWith('.nasa.gov'))&&a.id===a.url&&typeof a.title==='string'&&typeof a.excerpt==='string'&&a.excerpt.length>=40&&a.excerpt.length<=3000&&a.title.length<400&&Number.isFinite(Date.parse(a.publishedAt))&&Date.parse(a.publishedAt)<=Date.now()+60000&&Number.isFinite(Date.parse(p.checkedAt))}catch{return false}}
 async function getJSON(url){const r=await fetch(url,{cache:'no-cache',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('fetch');return r.json()}
 const publishedSnapshot='https://raw.githubusercontent.com/gasparurquizac-pixel/english-path/main/news/latest.json';
@@ -35,20 +35,169 @@ function media(){window.klevyProductive.cleanup();window.klevyWordHelp?.close();
 function cancel(){epoch++;media();current=null;payload=null}
 function back(){const b=document.querySelector('#simple-back');b.hidden=false;b.textContent='← Hoy';b.onclick=()=>window.klevySimple.today()}
 function page(title,body){root.innerHTML=`<section class="panel news" data-simple-screen="news"><p class="study-kicker">EL INGLÉS DE HOY · ${state.level}</p><h2>${E(title)}</h2>${body}<p id="news-status" class="simple-note" role="status"></p></section>`;back();window.scrollTo({top:0,behavior:'instant'})}
-function attach(){const host=root.querySelector('[data-simple-screen="today"]');if(!host||document.querySelector('#news-daily'))return;const d=document.createElement('details');d.id='news-daily';d.className='simple-details';d.innerHTML='<summary>El inglés de hoy · una noticia para practicar</summary><div id="news-teaser"></div>';const plan=host.querySelector('.simple-details');host.insertBefore(d,plan);d.ontoggle=()=>{if(d.open)teaser(d)};load().then(({article})=>{if(!d.isConnected)return;const preview=document.createElement('span');preview.className='news-preview';preview.lang='en';preview.textContent=article.title;d.querySelector('summary').append(preview)}).catch(()=>{})}
-async function teaser(detail){const box=detail.querySelector('#news-teaser');box.innerHTML='<p class="simple-note" role="status">Buscando una lectura reciente…</p>';try{const p=await load();if(!box.isConnected)return;box.innerHTML=`<p class="news-headline" lang="en">${E(p.article.title)}</p><p class="simple-note">${E(p.article.publisher)} · Publicado: ${E(date(p.article.publishedAt))}</p>${p.fallback?`<p class="simple-note" role="status">No se pudo actualizar. Última selección guardada, consultada el ${E(date(p.checkedAt))}.</p>`:''}<button id="news-open" type="button">Leer y practicar →</button>`;box.querySelector('button').onclick=()=>open(p)}catch{if(!box.isConnected)return;box.innerHTML='<p role="status">No pudimos cargar una noticia. Podés seguir con tu práctica de hoy.</p><button id="news-retry">Volver a intentar</button>';box.querySelector('button').onclick=()=>teaser(detail)}}
-async function open(p){media();const ticket=++epoch;if(!valid(p)){page('Preparando la lectura','<p role="status">Buscando la selección…</p>');try{p=await load()}catch{if(ticket!==epoch)return;page('No pudimos actualizar','<p>Podés volver a Hoy y continuar tu práctica. Tu progreso se conserva.</p>');return}}if(ticket!==epoch)return;payload=p;ensure();const k=state.level+':'+p.article.id;current=state.news.drafts[k];if(!current){current={level:state.level,id:p.article.id,stage:0,comprehension:'',opinion:'',checks:[],startedAt:Date.now()};state.news.drafts[k]=current;saveNews()}render()}
+function newsLabel(a){
+ const key=state.level+':'+a.id;
+ if(state.news.records[key]?.quizKey)return 'Ver resultado';
+ return state.news.drafts[key]?.stage===1?'Continuar preguntas':'Leer y practicar';
+}
+function attach(){const host=root.querySelector('[data-simple-screen="today"]');if(!host||document.querySelector('#news-daily'))return;const d=document.createElement('details');d.id='news-daily';d.className='simple-details';d.innerHTML='<summary>El inglés de hoy · una noticia para practicar</summary><div id="news-teaser"></div>';const plan=host.querySelector('.simple-details');host.insertBefore(d,plan);d.ontoggle=()=>{if(d.open)teaser(d)};load().then(({article})=>{if(!d.isConnected)return;const preview=document.createElement('span');preview.className='news-preview';preview.lang='en';preview.textContent=(newsLabel(article)==='Ver resultado'?'✓ Completada · ':'')+article.title;d.querySelector('summary').append(preview)}).catch(()=>{})}
+async function teaser(detail){const box=detail.querySelector('#news-teaser');box.innerHTML='<p class="simple-note" role="status">Buscando una lectura reciente…</p>';try{const p=await load();if(!box.isConnected)return;box.innerHTML=`<p class="news-headline" lang="en">${E(p.article.title)}</p><p class="simple-note">${E(p.article.publisher)} · Publicado: ${E(date(p.article.publishedAt))}</p>${p.fallback?`<p class="simple-note" role="status">No se pudo actualizar. Última selección guardada, consultada el ${E(date(p.checkedAt))}.</p>`:''}<button id="news-open" type="button">${newsLabel(p.article)}</button>`;box.querySelector('button').onclick=()=>open(p)}catch{if(!box.isConnected)return;box.innerHTML='<p role="status">No pudimos cargar una noticia. Podés seguir con tu práctica de hoy.</p><button id="news-retry">Volver a intentar</button>';box.querySelector('button').onclick=()=>teaser(detail)}}
+async function open(p){media();const ticket=++epoch;if(!valid(p)){page('Preparando la lectura','<p role="status">Buscando la selección…</p>');try{p=await load()}catch{if(ticket!==epoch)return;page('No pudimos actualizar','<p>Podés volver a Hoy y continuar tu práctica. Tu progreso se conserva.</p>');return}}if(ticket!==epoch)return;payload=p;ensure();const k=state.level+':'+p.article.id;current=state.news.drafts[k]||state.news.records[k];if(!current){current={level:state.level,id:p.article.id,stage:0,comprehension:'',opinion:'',checks:[],startedAt:Date.now()};state.news.drafts[k]=current;saveNews()}render()}
 function adaptation(){return payload.adaptation?.[current.level]||null}
 function metadata(){const a=payload.article;return `<p class="simple-note">${E(a.publisher)} · Publicado: ${E(date(a.publishedAt))}</p>${payload.fallback?`<p class="news-stale" role="status">Selección guardada. No pudimos actualizarla; última consulta: ${E(date(payload.checkedAt))}.</p>`:Date.now()-Date.parse(a.publishedAt)>7*864e5?'<p class="news-stale">Esta publicación tiene más de una semana. Se muestra la última lectura disponible.</p>':''}`}
 function source(){const a=payload.article;return `<details class="simple-details"><summary>Fuente y actualización</summary><p><a href="${E(a.url)}" target="_blank" rel="noopener noreferrer">Abrir publicación original de ${E(a.publisher)} ↗</a></p><p class="simple-note">Consulta de la fuente: ${E(date(payload.checkedAt))}. La selección se consulta al abrir esta sección y queda guardada durante el día en este navegador. Puede repetirse si no hay nuevas publicaciones adecuadas.</p><p class="simple-note">Las nuevas selecciones usan el resumen RSS original. Las adaptaciones, preguntas y ejemplos de Klevy se identifican aparte. Este proyecto no está afiliado a NASA.</p></details>`}
 function reading(text){return text.split(/\n+/).filter(Boolean).map(p=>`<p lang="en" data-context-sentence data-context-material="news:${E(payload.article.id)}">${E(p)}</p>`).join('')}
-function render(){media();const a=payload.article,t=adaptation(),s=current.stage;page(a.title,`${metadata()}<p class="simple-step-label">Paso ${s+1} de 3 · ${['Leer','Comprender','Opinar'][s]}</p>${s===0?`<p class="simple-note">${t?'Adaptación de Klevy · '+current.level:'Fragmento original del resumen RSS · guía '+current.level+'. El texto no está simplificado automáticamente.'}</p><div class="news-reading">${reading(t?.text||a.excerpt)}</div>${t?`<details class="simple-details"><summary>Leer el fragmento original del RSS</summary>${reading(a.excerpt)}</details>`:''}<details class="simple-details"><summary>Una guía para leer</summary><p>${current.level==='B1'?'Buscá quién participa, qué pasó y un dato concreto. Tocá las palabras que necesites y guardá una expresión útil.':'Identificá el hecho principal y separá lo observado de lo previsto. ¿Qué afirma realmente el texto y qué información falta?'}</p></details><button id="news-understand" class="primary simple-main">Comprobar lo que entendí →</button>`:s===1?`<details class="simple-details"><summary>Volver a leer</summary>${reading(t?.text||a.excerpt)}</details>${t?`<p lang="en">${E(t.question[0])}</p><div class="options">${t.question[1].map((o,i)=>`<button data-news-choice="${i}" ${current.answer!==undefined?'disabled':''}><span lang="en">${E(o)}</span></button>`).join('')}</div><div id="news-feedback" role="status"></div>`:`<p>${current.level==='B1'?'En una o dos frases en inglés, explicá qué pasó y mencioná un dato del resumen.':'Resumí el hecho principal en inglés y señalá algo que este fragmento no permite concluir.'}</p><label for="news-comprehension">Mi resumen</label><textarea id="news-comprehension" rows="4" maxlength="1500">${E(current.comprehension)}</textarea><button id="news-review">Comparar con una guía</button><div id="news-feedback" role="status"></div>`}`:`<p lang="en">${E(t?.oral||(current.level==='B1'?'Explain the news in your own words. Mention one fact and give your opinion with a reason.':'Summarise the development, distinguish one reported fact from your interpretation, and ask a question this short text does not answer.'))}</p><p class="simple-note">Respondé durante 45–90 segundos, o escribí unas frases si preferís.</p><div class="news-record-actions"><button id="prod-record">● Grabarme</button><button id="prod-stop-record" disabled>Terminar grabación</button><span id="prod-timer" class="simple-note"></span></div><p id="productive-status" class="simple-note" role="status"></p><audio id="prod-recording" controls hidden></audio><button id="prod-discard" hidden>Descartar audio</button><label for="news-opinion">Mi opinión o una frase para mejorar</label><textarea id="news-opinion" rows="3" maxlength="2500">${E(current.opinion)}</textarea><details class="simple-details"><summary>${t?'Una respuesta posible':'Frases para organizar mi respuesta'}</summary><p lang="en">${E(t?.model||(current.level==='B1'?'The news is about… One detail is… I think this is interesting because…':'The report describes… The evidence mentioned is… In my view… One question that remains is…'))}</p><p class="simple-note">Ejemplo o guía de Klevy; no es una cita de la noticia.</p></details>${['Incluí un dato del texto sin cambiar su significado.','Di mi opinión con una razón.','Separé lo que dice la fuente de lo que yo pienso.'].map((c,i)=>`<label class="news-check"><input type="checkbox" data-news-check="${i}" ${current.checks[i]?'checked':''}> ${c}</label>`).join('')}<button id="news-finish" class="primary simple-main">Registrar mi práctica →</button><p class="simple-note">Autoevaluación: no hay una nota automática de escritura o pronunciación. La grabación es temporal y se borra al salir.</p>`}${source()}`);
-if(s===0)document.querySelector('#news-understand').onclick=()=>{current.stage=1;saveNews();render()};
-if(s===1){if(t){const feedback=()=>{if(current.answer===undefined)return;document.querySelector('#news-feedback').innerHTML=`<div class="feedback"><strong>${current.answer===t.question[2]?'¡Bien!':'Revisemos la idea.'}</strong><p>${E(t.question[3])}</p></div><button id="news-opine" class="primary simple-main">Ahora, mi opinión →</button>`;document.querySelector('#news-opine').onclick=()=>{current.stage=2;saveNews();render()}};root.querySelectorAll('[data-news-choice]').forEach(b=>b.onclick=()=>{if(current.answer!==undefined)return;current.answer=+b.dataset.newsChoice;saveNews();root.querySelectorAll('[data-news-choice]').forEach(b=>b.disabled=true);feedback()});feedback()}else{document.querySelector('#news-comprehension').oninput=e=>{current.comprehension=e.target.value;saveNews()};document.querySelector('#news-review').onclick=()=>{if(!current.comprehension.trim()){document.querySelector('#news-feedback').textContent='Escribí un resumen antes de revisar.';return}current.selfReviewed=true;saveNews();document.querySelector('#news-feedback').innerHTML='<div class="feedback"><p>Comprobá si tu resumen identifica quién participa y qué cambió o se anunció. Buscá un detalle que esté escrito en el fragmento; si añadiste una explicación propia, señalala como tu interpretación.</p><p class="simple-note">Esta guía no comprueba automáticamente tu respuesta.</p></div><button id="news-opine" class="primary simple-main">Ahora, mi opinión →</button>';document.querySelector('#news-opine').onclick=()=>{current.stage=2;saveNews();render()}}}}
-if(s===2){const k=current.level+':'+current.id;window.klevyProductive.prepareRecorder('news:'+k);document.querySelector('#prod-record').onclick=()=>window.klevyProductive.startRecording('news:'+k);document.querySelector('#prod-stop-record').onclick=()=>window.klevyProductive.stopRecording();document.querySelector('#prod-discard').onclick=()=>{media();document.querySelector('#prod-recording').hidden=true;document.querySelector('#prod-discard').hidden=true;window.klevyProductive.prepareRecorder('news:'+k)};document.querySelector('#news-opinion').oninput=e=>{current.opinion=e.target.value;saveNews()};root.querySelectorAll('[data-news-check]').forEach(b=>b.onchange=()=>{current.checks=[...root.querySelectorAll('[data-news-check]')].map(b=>b.checked);saveNews()});document.querySelector('#news-finish').onclick=finish}}
-function finish(){if(document.querySelector('#prod-record').disabled&&document.querySelector('#prod-stop-record').disabled){document.querySelector('#productive-status').textContent='Resolvé el permiso del micrófono antes de continuar, o salí desde el menú.';return}media();const k=current.level+':'+current.id,t=adaptation();state.news.records[k]={...current,completedAt:Date.now(),correct:t?current.answer===t.question[2]:null};delete state.news.drafts[k];saveNews();page('Una noticia, una idea propia','<p>Registraste tu lectura y tu práctica personal. Podés volver al original para profundizar o seguir con tu plan de hoy.</p><button id="news-done" class="primary simple-main">Volver a Hoy →</button>');document.querySelector('#news-done').onclick=()=>window.klevySimple.today()}
+function makeQuiz(article,level,adapted){
+ const b2=level==='B2',text=adapted?.text||article.excerpt;
+ const questions=[];
+ function add(prompt,answer,others,why){
+  let hash=0;
+  for(const c of article.id+level)hash=(hash*31+c.charCodeAt(0))>>>0;
+  const index=(hash+questions.length*2)%3,options=others.slice();
+  options.splice(index,0,answer);
+  questions.push([prompt,options,index,why]);
+ }
+ if(adapted?.question)questions.push(adapted.question);
+ if(article.id.endsWith('/record-heat-in-californias-coastal-waters/')&&text.includes('El Niño')){
+  add(b2?'Which statement best summarises the report?':'What reached record highs?',
+   b2?'El Niño contributed to record ocean temperatures after a long marine heat wave.':'Sea surface temperatures',
+   b2?['A marine heat wave ended as soon as El Niño arrived.','El Niño brought coastal temperatures back to normal.']:['Wind speeds along the coast','Air temperatures in the mountains'],
+   '“Sea surface temperatures” se refiere a la temperatura del agua en la superficie del mar. El texto dice que alcanzó valores récord.');
+  add('What happened before El Niño arrived?','A long marine heat wave',['A sudden drop in sea levels','A short period of unusually cold water'],
+   '“In the wake of” significa “después de”. La ola de calor marino ya venía ocurriendo cuando llegó El Niño.');
+  add(b2?'What does “helped drive” imply here?':'What role did El Niño play?',
+   b2?'It was a contributing factor.':'It helped raise the temperature.',
+   b2?['It was the only possible cause.','It had no effect on the warming.']:['It cooled the water.','It stopped the warming.'],
+   '“Helped drive” indica que contribuyó al aumento. La noticia no dice que haya sido la única causa.');
+  return questions;
+ }
+ if(article.id.includes('/kazakhstan-joins-artemis-accords-')&&text.includes('79th')){
+  add('What did Kazakhstan do?','It signed the Artemis Accords.',['It launched a new satellite.','It left the space coalition.'],'“Became the 79th signatory” significa que fue el país número 79 en firmar el acuerdo.');
+  add('What is one goal of the coalition?','Safe and transparent space exploration',['A new international airport','Commercial flights to the Moon'],'El objetivo aparece después de “to advance”, que acá significa “promover”.');
+  add(b2?'What distinction does the article make between 79 and 20?':'How many countries joined in 2026?',b2?'79 signed in total and 20 joined in 2026.':'20 countries',b2?['79 joined in 2026 and 20 left.','20 signed in total and 79 applied.']:['79 countries','59 countries'],'El 79 indica el total de firmantes. El récord anual de 2026 fue de 20 incorporaciones.');
+  return questions;
+ }
+ // Only use details present in the reading. Exclude distractors found elsewhere in it.
+ const full=(article.title+' '+text).toLowerCase();
+ const seen=new Set();
+ function detail(prompt,value,alternatives,source){
+  const others=alternatives.filter(v=>!full.includes(v.toLowerCase())).slice(0,2);
+  if(!value||others.length<2||seen.has(value.toLowerCase())||questions.length>=3)return;
+  seen.add(value.toLowerCase());
+  add(prompt,value,others,source);
+ }
+ const groups=[
+ ['Which place does the article mention?', ['California','Florida','Texas','Alaska','Australia','Canada','Japan','Europe','India','China','Brazil','Africa','Antarctica','Greenland','Hawaii','Argentina','Houston','Washington']],
+ ['Which destination or object in space is mentioned?', ['Mars','the Moon','Venus','Jupiter','Saturn','the Sun','Mercury','Europa','Pluto','the Milky Way']],
+ ['Which mission, programme or instrument is named?', ['Artemis','Voyager','Hubble','Apollo','Landsat','Webb','Perseverance','Curiosity','Orion','Parker Solar Probe','Juno','Cassini','Europa Clipper']],
+ ['Which environmental feature or event is mentioned?', ['wildfires','glaciers','sea ice','hurricanes','flooding','drought','clouds','rainfall','snow','storms','a heat wave','coral reefs','earthquakes','volcanoes','forests']],
+ ['What equipment or vehicle is mentioned?', ['a satellite','a telescope','a rocket','a spacecraft','a rover','a helicopter','a camera','a drone','an aircraft','a balloon','a spacesuit']],
+ ['Who is mentioned in the report?', ['astronauts','scientists','engineers','researchers','pilots','students','teachers','farmers','divers','doctors']]
+ ];
+ const sentences=text.split(/(?<=[.!?])\s+(?=[A-Z])/);
+ for(const [prompt,words] of groups){
+  const found=words.find(w=>new RegExp('\\b'+w+'\\b','i').test(text));
+  if(found)detail(prompt,found,words,'El fragmento menciona ese dato en esta frase: “'+sentences.find(s=>s.toLowerCase().includes(found.toLowerCase()))+'”');
+ }
+ const n=text.match(/\b([1-9]\d{0,3}) (days?|hours?|minutes?|months?|years?|people|countries|miles|kilometers|astronauts?|missions?)\b/i);
+ if(n&&+n[1]>1){
+  const unit=n[2],v=+n[1];
+  detail('Which figure does the report give in '+unit+'?',n[0],[v+2,v+5,v+10,v+20].map(i=>i+' '+unit),'El dato que aparece en la lectura es “'+n[0]+'”.');
+ }
+ // For short or unfamiliar feeds, test the headline and a specific passage.
+ const alternatives=['A new weather satellite enters orbit','Scientists study changes in polar ice','Astronauts train for a lunar mission','Engineers test a reusable aircraft','A telescope captures distant galaxies'];
+ if(questions.length<2){
+  const title=article.title.trim();
+  if(title)add('Which headline belongs to this report?',title,alternatives.filter(x=>x.toLowerCase()!==title.toLowerCase()).slice(0,2),'El título original de la noticia es “'+title+'”.');
+ }
+ if(questions.length<3){
+  const words=text.trim().split(/\s+/);
+  if(words.length>=7){
+   const count=b2&&words.length>=15?5:Math.min(3,Math.floor(words.length/3)),at=Math.max(2,Math.floor((words.length-count)/2));
+   const answer=words.slice(at,at+count).join(' ');
+   const snippet=[...words.slice(Math.max(0,at-6),at),'___',...words.slice(at+count,at+count+6)].join(' ');
+   const other=[];
+   for(let i=0;i+count<=words.length;i+=count){
+    const phrase=words.slice(i,i+count).join(' ');
+    if(!phrase.includes('…')&&phrase!==answer&&!other.includes(phrase)&&!text.includes(snippet.replace('___',phrase)))other.push(phrase);
+   }
+   if(other.length>=2)add('Which phrase completes this part of the report? “'+snippet+'”',answer,other.slice(0,2),'La secuencia del texto es “'+snippet.replace('___',answer)+'”.');
+  }
+ }
+ if(!questions.length)add('Which phrase appears in this report?',text.slice(0,75),alternatives.filter(x=>!text.includes(x)).slice(0,2),'El fragmento comienza con esas palabras.');
+ return questions;
+}
+function render(){
+ media();
+ const a=payload.article,t=adaptation(),k=current.level+':'+current.id;
+ const quiz=makeQuiz(a,current.level,t),signature=JSON.stringify(quiz.map(q=>q.slice(0,3)));
+ const previous=state.news.records[k];
+ const completed=previous?.quizKey===signature&&previous.choices?.length===quiz.length;
+ if(completed)current=previous;
+ if(current.quizKey!==signature){
+  current={...current,quizKey:signature,choices:[],stage:0,position:0};
+  state.news.drafts[k]=current;
+  if(t&&Number.isInteger(current.answer)&&current.answer>=0&&current.answer<3){
+   current.choices=[current.answer];current.stage=1;
+  }
+ }
+ const answers=current.choices;
+ const total=quiz.length,score=answers.filter((v,i)=>quiz[i]?.[2]===v).length;
+ const passage=reading(t?.text||a.excerpt);
+ const savedText=[current.comprehension,current.opinion].filter(Boolean).map(v=>'<p>'+E(v)+'</p>').join('');
+ const notes=savedText?'<details class="simple-details"><summary>Mis notas anteriores</summary>'+savedText+'</details>':'';
+ const reread='<details class="simple-details"><summary>Volver a leer la noticia</summary>'+passage+'</details>';
+ const label=total===1?'1 pregunta':total+' preguntas';
+ function result(i){
+  const [prompt,options,right,why]=quiz[i],ok=answers[i]===right;
+  return `<div class="feedback"><strong>${ok?'¡Correcto!':'Respuesta incorrecta'}</strong>
+   ${ok?'':'<p>Elegiste <span lang="en">'+E(options[answers[i]])+'</span></p>'}
+   <p>Respuesta correcta · <b lang="en">${E(options[right])}</b></p><p>${E(why)}</p></div>`;
+ }
+ if(completed||current.stage===2){
+  page('Lectura completada',`<p lang="en">${E(a.title)}</p><h3>${score} de ${total} aciertos</h3>
+   ${reread}${quiz.map((q,i)=>`<details class="simple-details"><summary>${answers[i]===q[2]?'✓':'Revisar'} · <span lang="en">${E(q[0])}</span></summary>${result(i)}</details>`).join('')}
+   ${notes}<button id="news-done" class="primary simple-main">Volver a Hoy</button>${source()}`);
+  document.querySelector('#news-done').onclick=()=>window.klevySimple.today();
+  return;
+ }
+ if(current.stage===0){
+  page(a.title,`${metadata()}<p class="simple-note">${t?'Adaptación de Klevy':'Fragmento original'} · ${label} con corrección inmediata</p>
+   <div class="news-reading">${passage}</div>${t?'<details class="simple-details"><summary>Leer el original</summary>'+reading(a.excerpt)+'</details>':''}
+   <button id="news-understand" class="primary simple-main">Comprobar lo que entendí</button>${notes}${source()}`);
+  document.querySelector('#news-understand').onclick=()=>{current.stage=1;render();saveNews()};
+  return;
+ }
+ const i=current.position??Math.max(0,answers.length-1);
+ const [prompt,options,right]=quiz[i],answered=answers[i]!==undefined;
+ page('Comprensión de lectura',`<p class="simple-step-label">Pregunta ${i+1} de ${total}</p>
+  ${reread}<h3 lang="en">${E(prompt)}</h3><div class="options">
+  ${options.map((v,j)=>`<button data-news-choice="${j}" lang="en">${'ABC'[j]}. ${E(v)}</button>`).join('')}</div>
+  <div id="news-feedback" role="status"></div>${source()}`);
+ const buttons=root.querySelectorAll('[data-news-choice]');
+ function feedback(){
+  buttons.forEach((b,j)=>{b.disabled=true;if(j===right)b.classList.add('correct');else if(j===answers[i])b.classList.add('wrong')});
+  const last=i+1===total;
+  document.querySelector('#news-feedback').innerHTML=result(i)+`<button class="primary simple-main" id="news-next">${last?'Ver resultado':'Siguiente pregunta'}</button>`;
+  document.querySelector('#news-next').onclick=()=>{
+   if(last)current.stage=2;else current.position=i+1;
+   render();saveNews();
+  };
+ }
+ buttons.forEach((b,j)=>b.onclick=()=>{
+  if(answers[i]!==undefined)return;
+  answers[i]=j;
+  if(answers.length===total){
+   state.news.records[k]={...current,completedAt:Date.now(),score,total,correct:score===total};
+   delete state.news.drafts[k];
+   window.klevyPracticeDays?.record();
+  }
+  feedback();saveNews();
+ });
+ if(answered)feedback();
+}
 window.addEventListener('klevy:save-expression',e=>{const id=e.detail.materialId;if(!id?.startsWith('news:'))return;const a=Object.values(state.news.selections).map(p=>p.article).find(a=>a.id===id.slice(5));const n=state.notebook[window.klevyLexicon.normalize(e.detail.term)];if(a&&n){n.source={source:a.publisher+' · '+a.title,url:a.url};saveNews()}});
 const observer=new MutationObserver(attach);observer.observe(root,{childList:true});const originalLevel=level.onchange;level.onchange=e=>{const active=!!current;originalLevel?.(e);if(active)open()};
-const style=document.createElement('style');style.textContent=`.news p{line-height:1.85}.news h2{font-size:25px}.news-reading{border-left:3px solid #8ca174;padding-left:16px;margin:22px 0}.news textarea{display:block;width:100%;font:inherit;padding:12px;border:1px solid #c9d4c6;border-radius:10px;margin:10px 0 16px}.news-check{display:block;padding:10px 0;line-height:1.75}.news-check input{margin-right:8px}.news audio{width:100%;margin:14px 0}.news-record-actions{display:flex;gap:10px;flex-wrap:wrap}.news-stale{padding:12px;border-radius:10px;background:#fff3df;font-size:13px}.news-headline{font-weight:600}#news-daily .news-headline{margin-top:18px}.news .options button{width:100%}@media(max-width:560px){.news h2{font-size:23px}.news-record-actions button{flex:1}}`;document.head.append(style);ensure();window.klevyNews={attach,open,cancel,load,day,valid,get current(){return current}};attach();
+const style=document.createElement('style');style.textContent=`.news p{line-height:1.85}.news h2{font-size:25px}.news-reading{border-left:3px solid #8ca174;padding-left:16px;margin:22px 0}.news textarea{display:block;width:100%;font:inherit;padding:12px;border:1px solid #c9d4c6;border-radius:10px;margin:10px 0 16px}.news-check{display:block;padding:10px 0;line-height:1.75}.news-check input{margin-right:8px}.news audio{width:100%;margin:14px 0}.news-record-actions{display:flex;gap:10px;flex-wrap:wrap}.news-stale{padding:12px;border-radius:10px;background:#fff3df;font-size:13px}.news-headline{font-weight:600}#news-daily .news-headline{margin-top:18px}.news .options button{width:100%;white-space:normal;text-align:left;line-height:1.45;padding:14px;overflow-wrap:anywhere}.news .options button:disabled{opacity:1}.news .options button.correct{background:#d8f6de!important;color:#134b30!important;border:2px solid #348555!important}.news .options button.wrong{background:#ffe5df!important;color:#84251d!important;border:2px solid #c55042!important}.news .feedback{overflow-wrap:anywhere}.news .feedback p{line-height:1.55;margin:8px 0}.news h3{line-height:1.45}@media(max-width:560px){.news h2{font-size:23px}.news-record-actions button{flex:1}}`;document.head.append(style);ensure();window.klevyNews={attach,open,cancel,load,day,valid,get current(){return current}};attach();
 })();
 
