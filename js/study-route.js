@@ -291,14 +291,14 @@ document.querySelector('#study-route-bottom').onclick=route;
 if(index<list.length-1)document.querySelector('#study-next').onclick=()=>openUnit(list[index+1].id);
 const updateUnitFeedback=()=>{document.querySelector('#study-unit-feedback').textContent=unitFeedback(statsFor(state.level,unit))};
 app.querySelectorAll('[data-check]').forEach(b=>b.onclick=()=>{
-const choice=Number(b.dataset.check);state.study.checks[key]=choice;save();
+const choice=Number(b.dataset.check);state.study.checks[key]=choice;save();window.klevyPracticeDays?.record();
 app.querySelectorAll('[data-check]').forEach(option=>{option.disabled=true;const n=Number(option.dataset.check);if(n===check[2])option.classList.add('correct');else if(n===choice)option.classList.add('wrong')});
 document.querySelector('#study-check-result').innerHTML=checkFeedback(unit,choice);
 updateUnitFeedback();
 });
 document.querySelector('#study-retry-check').onclick=()=>{delete state.study.checks[key];save();openUnit(id)};
 document.querySelector('#study-read').onclick=()=>{
-state.study.read[key]=true;const stored=save();
+state.study.read[key]=true;const stored=save();window.klevyPracticeDays?.record();
 const b=document.querySelector('#study-read');b.textContent='✓ Explicación marcada como leída';b.classList.remove('primary');b.classList.add('study-read');
 updateUnitFeedback();
 document.querySelector('#study-read-status').textContent=stored?'Guardado. Elegí un bloque de práctica para continuar.':'La marca queda durante esta sesión. No se pudo guardar en este navegador.';

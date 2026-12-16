@@ -98,7 +98,7 @@
     input.placeholder='Escribí tu respuesta en inglés';
     input.style.cssText='display:block;width:100%;font:inherit;margin:8px 0';
     button(review,'Ver corrección',()=>{
-     if(!input.value.trim()){input.focus();return}
+     if(!input.value.trim()){input.focus();return}window.klevyPracticeDays?.record();
      const answer=node('p','Corrección: '+item.corrected,review);
      answer.tabIndex=-1;
      answer.focus();

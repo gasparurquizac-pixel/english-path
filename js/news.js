@@ -267,11 +267,10 @@ function render(){
  }
  buttons.forEach((b,j)=>b.onclick=()=>{
   if(answers[i]!==undefined)return;
-  answers[i]=j;
+  answers[i]=j;window.klevyPracticeDays?.record();
   if(answers.length===total){
    state.news.records[k]={...current,completedAt:Date.now(),score:answers.filter((v,i)=>quiz[i][2]===v).length,total,correct:answers.every((v,i)=>quiz[i][2]===v)};
    delete state.news.drafts[k];
-   window.klevyPracticeDays?.record();
   }
   feedback();saveNews();
  });

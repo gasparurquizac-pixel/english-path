@@ -660,17 +660,52 @@ const level=document.querySelector("#level");
 (()=>{
  const key='klevy-practice-days-v1';
  const dateKey=date=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+ function storedDays(){
+  const dates=JSON.parse(localStorage.getItem(key)??'[]');
+  if(!Array.isArray(dates))throw Error('Invalid practice calendar');
+  return new Set(dates);
+ }
+ const pending=new Set();
  function read(){
+  try{return new Set([...storedDays(),...pending])}catch{return new Set(pending)}
+ }
+ function merge(dates){
+  for(const date of dates)pending.add(date);
   try{
-   const dates=JSON.parse(localStorage.getItem(key));
-   return new Set(Array.isArray(dates)?dates:[]);
-  }catch{return new Set()}
+   const days=storedDays(),size=days.size;
+   for(const date of pending)days.add(date);
+   if(days.size!==size)localStorage.setItem(key,JSON.stringify([...days].sort()));
+   pending.clear();
+  }catch(error){console.warn('Klevy · No se pudo guardar la racha',error)}
+ }
+ function recover(progress){
+  // Only answered exercises have evidence of practice. Ignore drafts and plan creation.
+  const dates=new Set(),now=Date.now(),values=map=>Object.values(map||{});
+  function add(at){
+   if(Number.isFinite(at)&&at>=1e12&&at<=now)dates.add(dateKey(new Date(at)));
+  }
+  for(const item of values(progress.practice))add(item?.lastAt);
+  for(const item of values(progress.practiceArchive))add(item?.record?.lastAt);
+  for(const item of values(progress.variety?.records))add(item?.lastAt);
+  for(const group of [progress.news,progress.listening,progress.conversations]){
+   for(const item of values(group?.records))add(item?.completedAt);
+  }
+  for(const run of values(progress.weekly)){
+   for(const item of values(run?.items))if(Number.isInteger(item?.choice))add(item.lastAt);
+  }
+  for(const plans of [progress.daily?.plans,progress.daily?.archivedPlans]){
+   for(const plan of values(plans)){
+    for(const answer of values(plan?.answers))if(typeof answer?.correct==='boolean'&&answer.at!==plan.createdAt)add(answer.at);
+    for(const result of values(plan?.guided?.results))if(typeof result?.correct==='boolean')add(result.at);
+   }
+  }
+  if(dates.size)merge(dates);
  }
  function record(){
-  const days=read(),today=dateKey(new Date());
-  if(days.has(today))return;
-  days.add(today);
-  try{localStorage.setItem(key,JSON.stringify([...days]));grow();celebrate()}catch{}
+  const today=dateKey(new Date()),first=!read().has(today);
+  if(first||pending.size)merge([today]);
+  refresh();
+  if(first)celebrate();
  }
  function week(){
   const days=read(),now=new Date();
@@ -701,17 +736,38 @@ const level=document.querySelector("#level");
  }
  function grow(){
   const plant=document.querySelector('.klevy-growth');
-  if(!plant)return;
   const count=getStreak();
-  plant.dataset.stage=count>=7?'3':count>=3?'2':count?'1':'0';
+  if(plant)plant.dataset.stage=count>=7?'3':count>=3?'2':count?'1':'0';
   const badge=document.querySelector('#header-streak');
   const growth=document.querySelector('#learning-growth');
   if(growth)growth.textContent=count>=7?'Flor · Alcanzaste 7 días consecutivos.':(count===0?'Semilla':count<3?'Brote':'Planta')+' · '+((count===0?1:count<3?3:7)-count)+' para la próxima etapa (días consecutivos).';
-  if(badge){badge.textContent=getStreak();badge.title='Racha de práctica: '+getStreak()+' días';badge.setAttribute('aria-label',badge.title);}
-
+  if(badge){
+   badge.textContent=count;
+   badge.title=window.klevyMode?.english?count+' consecutive practice '+(count===1?'day':'days'):count+(count===1?' día consecutivo de práctica':' días consecutivos de práctica');
+   badge.setAttribute('aria-label',badge.title);
+  }
  }
- window.klevyPracticeDays={record,week,celebrate,grow};
- document.addEventListener('DOMContentLoaded',grow);
+ let timer,previous;
+ function refresh(){
+  const now=new Date(),days=read(),signature=dateKey(now)+'/'+days.size+'/'+getStreak(days,now)+'/'+days.has(dateKey(now));
+  if(signature!==previous){
+   previous=signature;
+   grow();
+   const calendar=document.querySelector('.practice-week');
+   if(calendar){
+    const template=document.createElement('template');
+    template.innerHTML=week();
+    calendar.replaceChildren(...template.content.firstElementChild.childNodes);
+   }
+  }
+  clearTimeout(timer);
+  timer=setTimeout(refresh,new Date(now.getFullYear(),now.getMonth(),now.getDate()+1)-now+100);
+ }
+ window.klevyPracticeDays={record,week,celebrate,grow,recover};
+ document.addEventListener('DOMContentLoaded',refresh);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+ window.addEventListener('pageshow',refresh);
+ window.addEventListener('storage',event=>{if(!event.key||event.key===key){previous=null;refresh()}});
  window.addEventListener('klevy:productive-completed',record);
 })();
 </script>
@@ -721,6 +777,7 @@ const level=document.querySelector("#level");
 let state={answers:0,correct:0,completed:[],level:"B1"};
 const restoredProgress=window.klevyStorage.load();
 if(restoredProgress)state={...state,...restoredProgress};
+window.klevyPracticeDays.recover(state);
 window.klevyStorage.bind(()=>state);
 if(!data[state.level])state.level="B1";
 level.value=state.level;
@@ -891,16 +948,16 @@ window.addEventListener("pagehide",stopVoice);
 <script src="js/exercise-practice.js"></script>
 <script src="js/exercise-expansion.js"></script>
 
-<script src="js/exercise-bank.js?v=progress3"></script>
+<script src="js/exercise-bank.js?v=streak1"></script>
 <script src="js/exercise-revisions.js"></script>
 
 
 
-<script src="js/study-route.js"></script>
+<script src="js/study-route.js?v=streak1"></script>
 
 
 
-<script src="js/personal-corrections.js"></script>
+<script src="js/personal-corrections.js?v=streak1"></script>
 <script src="js/speaking-writing.js?v=corrections"></script>
 
 
@@ -911,10 +968,10 @@ window.addEventListener("pagehide",stopVoice);
 
 
 <script src="js/context-materials.js"></script>
-<script src="js/context-notebook.js?v=2"></script>
+<script src="js/context-notebook.js?v=streak1"></script>
 
 <script src="js/varied-tasks.js"></script>
-<script src="js/varied-practice.js?v=progress3"></script>
+<script src="js/varied-practice.js?v=streak1"></script>
 
 <script>
 (()=>{
@@ -939,7 +996,7 @@ window.addEventListener("pagehide",stopVoice);
  };
 })();
 </script>
-<script src="js/personal-vocabulary.js?v=27"></script>
+<script src="js/personal-vocabulary.js?v=streak1"></script>
 <script src="js/mode.js"></script>
 <script src="js/guided.js"></script>
 <script src="js/weekly.js"></script>
@@ -975,7 +1032,7 @@ page('today','Tu práctica de hoy','',`<div class="today-layout">
  </div>
 </div><div id="weekly-card"></div><details class="simple-details"><summary>${window.klevyMode.english?'More practice · Speak & write':'Más práctica · Hablar y escribir'}</summary>
 <h3>${title}</h3><p>${E(text)}</p><button id="short-start">${label}</button>${state.daily.archivedPlans?.[plan.date+":"+state.level+":v1"]?'<p class="simple-note">El plan se actualizó con preguntas revisadas. Tu propuesta anterior y sus respuestas se conservan en el historial.</p>':""}<ol class="simple-plan"><li>${answered===plan.items.length?'✓ ':''}Responder preguntas · ${answered}/${plan.items.length}</li><li>${plan.speakingDone?'✓ ':''}Practicar una respuesta oral</li><li>${plan.writingDone?'✓ ':''}Escribir y revisar</li></ol><p class="simple-note">Se guarda en este navegador. Podés hacer una parte y seguir después.</p></details>${window.klevyPracticeDays.week()}`);
-window.klevyWeekly.mount(document.querySelector('#weekly-card'));document.querySelector('.practice-week ul').onclick=event=>{
+window.klevyWeekly.mount(document.querySelector('#weekly-card'));document.querySelector('.practice-week').onclick=event=>{
  const day=event.target.closest('button');
  if(!day)return;
  const week=day.closest('.practice-week');
@@ -1082,12 +1139,12 @@ document.head.append(style);window.klevySimple={today,explore,learning,open,stat
 </script>
 
 <script src="js/conversation-scenarios.js"></script>
-<script src="js/conversations.js"></script>
+<script src="js/conversations.js?v=streak1"></script>
 
 <script src="js/listening-materials.js"></script>
-<script src="js/listening.js"></script>
+<script src="js/listening.js?v=streak1"></script>
 
-<script src="js/news.js?v=topics6"></script>
+<script src="js/news.js?v=streak1"></script>
 
 <script src="js/comfort.js?v=4"></script>
 <script src="backup.js?v=4" defer></script>

@@ -653,7 +653,7 @@ const s=session;if(s.answered)return;
 s.answered=true;const id=s.ids[s.index],q=data[s.level][s.type][id],ok=i===q[2];
 state.answers++;if(ok){state.correct++;s.score++}
 const k=exerciseKey(s.level,s.type,id),old=state.practice[k]||{};
-state.practice[k]={...old,correct:ok,attempts:(old.attempts||0)+1,lastAt:Date.now()};save();
+state.practice[k]={...old,correct:ok,attempts:(old.attempts||0)+1,lastAt:Date.now()};save();window.klevyPracticeDays?.record();
 app.querySelectorAll('[data-answer]').forEach(b=>{b.disabled=true;const n=Number(b.dataset.answer);if(n===q[2])b.classList.add('correct');else if(n===i)b.classList.add('wrong')});
 const isVocabAudio=s.type==='Vocabulario'&&!!q[5]?.audio;
 const feedback=isVocabAudio?vocabularyFeedback(q,i):`<div class="feedback ep-explain"><b>${ok?'¡Muy bien!':'Vamos a aprender de este error.'}</b><p>Respuesta correcta: <strong>${esc(q[1][q[2]])}</strong></p>${esc(q[3])}</div>`;

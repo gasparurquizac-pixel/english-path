@@ -604,7 +604,7 @@
       saveSession({...practice,attempt:'',results,finished:results.length>=practice.cards.length},false,cards,recalled?{
        ...saved.board,[current.id]:{term:current.term,translation:current.translation,example:current.example}
       }:saved.board);
-      if(practice.finished){window.klevyPracticeDays?.record();window.klevyPracticeDays?.celebrate();}
+      window.klevyPracticeDays?.record();
       draw(practice.finished?'Sesión guardada en Klevy.':'');
       root.querySelector('#pv-prompt')?.focus();
      }catch{status.textContent='No se pudo guardar el repaso en este navegador.'}
