@@ -1,14 +1,14 @@
 {
   "version": 1,
   "selectionDay": "2026-12-16",
-  "checkedAt": "2026-12-16T05:00:32.816Z",
+  "checkedAt": "2026-12-16T20:16:08.833Z",
   "article": {
-    "id": "https://www.nasa.gov/centers-and-facilities/johnson/making-an-impact-johnson-recognizes-fall-2026-interns-and-mentors/",
-    "title": "Making an Impact: Johnson Recognizes Fall 2026 Interns and Mentors",
-    "url": "https://www.nasa.gov/centers-and-facilities/johnson/making-an-impact-johnson-recognizes-fall-2026-interns-and-mentors/",
+    "id": "https://science.nasa.gov/svs/eic-bioscape-tracking-biodiversity-using-nasa-satellites/",
+    "title": "EIC: BioSCape – Tracking Biodiversity Using NASA Satellites",
+    "url": "https://science.nasa.gov/svs/eic-bioscape-tracking-biodiversity-using-nasa-satellites/",
     "publisher": "NASA",
-    "publishedAt": "2026-12-16T00:30:35.000Z",
-    "excerpt": "Through NASA’s Office of STEM Engagement, interns contribute to agency projects while learning from NASA mentors and gaining the technical skills and hands-on experience needed to pursue careers in space exploration.",
+    "publishedAt": "2026-12-16T18:53:01.000Z",
+    "excerpt": "Adapted from Fishwater Films’ The Spectrum of Life for NASA’s Earth Information Center, this short documentary features NASA’s BioSCape campaign. BioSCape is NASA’s first biodiversity airborne campaign in South Africa focused on local biodiversity, how NASA plays a role in conservation, and the potential of using remote sensing to measure and monitor ecosystems.",
     "textKind": "publisher-excerpt",
     "feed": "https://www.nasa.gov/feed/"
   }
