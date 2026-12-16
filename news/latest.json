@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "selectionDay": "2026-12-15",
-  "checkedAt": "2026-12-15T08:37:14.732Z",
+  "selectionDay": "2026-12-16",
+  "checkedAt": "2026-12-16T05:00:32.816Z",
   "article": {
-    "id": "https://www.nasa.gov/news-release/nasa-invites-media-to-boeings-starliner-launch/",
-    "title": "NASA Invites Media to Boeing’s Starliner Launch",
-    "url": "https://www.nasa.gov/news-release/nasa-invites-media-to-boeings-starliner-launch/",
+    "id": "https://www.nasa.gov/centers-and-facilities/johnson/making-an-impact-johnson-recognizes-fall-2026-interns-and-mentors/",
+    "title": "Making an Impact: Johnson Recognizes Fall 2026 Interns and Mentors",
+    "url": "https://www.nasa.gov/centers-and-facilities/johnson/making-an-impact-johnson-recognizes-fall-2026-interns-and-mentors/",
     "publisher": "NASA",
-    "publishedAt": "2026-12-14T21:57:22.000Z",
-    "excerpt": "Media accreditation now is open for the launch of NASA’s Boeing Starliner-1 mission to the International Space Station. NASA and Boeing are preparing to fly an uncrewed CST-100 Starliner spacecraft as early as January 2027 on an engineering mission called Starliner-1.",
+    "publishedAt": "2026-12-16T00:30:35.000Z",
+    "excerpt": "Through NASA’s Office of STEM Engagement, interns contribute to agency projects while learning from NASA mentors and gaining the technical skills and hands-on experience needed to pursue careers in space exploration.",
     "textKind": "publisher-excerpt",
     "feed": "https://www.nasa.gov/feed/"
   }
