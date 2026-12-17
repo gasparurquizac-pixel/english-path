@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "selectionDay": "2026-12-16",
-  "checkedAt": "2026-12-16T20:16:08.833Z",
+  "selectionDay": "2026-12-17",
+  "checkedAt": "2026-12-17T17:12:35.516Z",
   "article": {
-    "id": "https://science.nasa.gov/svs/eic-bioscape-tracking-biodiversity-using-nasa-satellites/",
-    "title": "EIC: BioSCape – Tracking Biodiversity Using NASA Satellites",
-    "url": "https://science.nasa.gov/svs/eic-bioscape-tracking-biodiversity-using-nasa-satellites/",
+    "id": "https://www.nasa.gov/general/nasa-updates-exploration-architecture-to-align-with-space-policy/",
+    "title": "NASA Updates Exploration Architecture to Align with Space Policy",
+    "url": "https://www.nasa.gov/general/nasa-updates-exploration-architecture-to-align-with-space-policy/",
     "publisher": "NASA",
-    "publishedAt": "2026-12-16T18:53:01.000Z",
-    "excerpt": "Adapted from Fishwater Films’ The Spectrum of Life for NASA’s Earth Information Center, this short documentary features NASA’s BioSCape campaign. BioSCape is NASA’s first biodiversity airborne campaign in South Africa focused on local biodiversity, how NASA plays a role in conservation, and the potential of using remote sensing to measure and monitor ecosystems.",
+    "publishedAt": "2026-12-17T16:52:46.000Z",
+    "excerpt": "NASA released key documents Thursdaythat align NASA’s human exploration architecture with National Space Policy priorities. The documents signal a need to industry, international partners, and academia for research, technology, and capability investments as NASA establishes an enduring human presence on the lunar surface and builds on the foundation for the first crewed mission to Mars.",
     "textKind": "publisher-excerpt",
     "feed": "https://www.nasa.gov/feed/"
   }
