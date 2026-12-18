@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "selectionDay": "2026-12-17",
-  "checkedAt": "2026-12-17T17:12:35.516Z",
+  "selectionDay": "2026-12-18",
+  "checkedAt": "2026-12-18T16:45:17.197Z",
   "article": {
-    "id": "https://www.nasa.gov/general/nasa-updates-exploration-architecture-to-align-with-space-policy/",
-    "title": "NASA Updates Exploration Architecture to Align with Space Policy",
-    "url": "https://www.nasa.gov/general/nasa-updates-exploration-architecture-to-align-with-space-policy/",
+    "id": "https://science.nasa.gov/svs/eic-earth-science-technology-office/",
+    "title": "EIC: Earth Science Technology Office",
+    "url": "https://science.nasa.gov/svs/eic-earth-science-technology-office/",
     "publisher": "NASA",
-    "publishedAt": "2026-12-17T16:52:46.000Z",
-    "excerpt": "NASA released key documents Thursdaythat align NASA’s human exploration architecture with National Space Policy priorities. The documents signal a need to industry, international partners, and academia for research, technology, and capability investments as NASA establishes an enduring human presence on the lunar surface and builds on the foundation for the first crewed mission to Mars.",
+    "publishedAt": "2026-12-18T16:00:00.000Z",
+    "excerpt": "The Earth Science Technology Office (ESTO) is a NASA program within the Earth Science Division (ESD) investing in technologies to advance our understanding of Earth’s natural systems. Through an open, competitive solicitation process, ESTO provides grants to universities, corporations, and other institutions to explore new instrument designs and information systems.",
     "textKind": "publisher-excerpt",
     "feed": "https://www.nasa.gov/feed/"
   }
