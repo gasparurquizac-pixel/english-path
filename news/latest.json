@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "selectionDay": "2026-12-18",
-  "checkedAt": "2026-12-18T16:45:17.197Z",
+  "selectionDay": "2026-12-19",
+  "checkedAt": "2026-12-19T15:52:59.406Z",
   "article": {
-    "id": "https://science.nasa.gov/svs/eic-earth-science-technology-office/",
-    "title": "EIC: Earth Science Technology Office",
-    "url": "https://science.nasa.gov/svs/eic-earth-science-technology-office/",
+    "id": "https://www.nasa.gov/directorates/armd/aavp/armd-aavp-rvlt/tilt-wing-test-rig-test-1-twtr1-performance-data/",
+    "title": "Tilt-Wing Test Rig Test 1 (TWTR1) Performance Data",
+    "url": "https://www.nasa.gov/directorates/armd/aavp/armd-aavp-rvlt/tilt-wing-test-rig-test-1-twtr1-performance-data/",
     "publisher": "NASA",
-    "publishedAt": "2026-12-18T16:00:00.000Z",
-    "excerpt": "The Earth Science Technology Office (ESTO) is a NASA program within the Earth Science Division (ESD) investing in technologies to advance our understanding of Earth’s natural systems. Through an open, competitive solicitation process, ESTO provides grants to universities, corporations, and other institutions to explore new instrument designs and information systems.",
+    "publishedAt": "2026-12-19T03:21:02.000Z",
+    "excerpt": "Tilt-Wing Test Rig Test 1 (TWTR1) Performance Data The development of a fleet of new aircraft that target the Advanced Air Mobility market is challenging from many perspectives.",
     "textKind": "publisher-excerpt",
     "feed": "https://www.nasa.gov/feed/"
   }
