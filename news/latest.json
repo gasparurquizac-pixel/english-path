@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "selectionDay": "2026-12-22",
-  "checkedAt": "2026-12-22T17:57:27.739Z",
+  "selectionDay": "2026-12-23",
+  "checkedAt": "2026-12-23T17:53:26.933Z",
   "article": {
-    "id": "https://www.nasa.gov/image-article/space-out-in-the-large-magellanic-cloud/",
-    "title": "Space Out in the Large Magellanic Cloud",
-    "url": "https://www.nasa.gov/image-article/space-out-in-the-large-magellanic-cloud/",
+    "id": "https://www.nasa.gov/missions/moonfall/nasas-moonfall-lunar-drones-taking-shape-at-jpl/",
+    "title": "NASA’s MoonFall Lunar Drones Taking Shape at JPL",
+    "url": "https://www.nasa.gov/missions/moonfall/nasas-moonfall-lunar-drones-taking-shape-at-jpl/",
     "publisher": "NASA",
-    "publishedAt": "2026-12-22T15:57:10.000Z",
-    "excerpt": "The Large Magellanic Cloud (LMC) sparkles with stars in this image captured by NASA’s Nancy Grace Roman Space Telescope and released December 2026. The LMC, a satellite galaxy of our Milky Way, is so large and near that it spans a sky area twice as tall and 10 times wider than a full moon covers.",
+    "publishedAt": "2026-12-23T17:00:09.000Z",
+    "excerpt": "Inspired by the pioneering flights made across the Red Planet’s skies by NASA’s Ingenuity Mars Helicopter, a mission to send a group of flying drones to the Moon’s South Pole region is moving forward at the agency’s Jet Propulsion Laboratory in Southern California.",
     "textKind": "publisher-excerpt",
     "feed": "https://www.nasa.gov/feed/"
   }
