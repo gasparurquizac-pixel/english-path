@@ -106,7 +106,7 @@
   if(window.klevyStorage?.status==='restoring'||localStorage.getItem(key)!==lastRaw)throw Error('El vocabulario cambió. Recargá Klevy para no sobrescribirlo.');
   const raw=JSON.stringify(next);
   localStorage.setItem(key,raw);
-  lastRaw=raw;saved=next;
+  lastRaw=raw;saved=next;window.klevySync?.changed();
  }
  function loadScript(url){
   return new Promise((resolve,reject)=>{
@@ -135,11 +135,11 @@
    projectNumber:'51263963917',
    apiKey:''
   };
- function accessToken(config,prompt=''){
+ function accessToken(config,prompt='',withExpiry=false){
   return new Promise((resolve,reject)=>{
    const client=google.accounts.oauth2.initTokenClient({
     client_id:config.clientId,scope,
-    callback:response=>response.access_token?resolve(response.access_token):reject(Error('Google no autorizó el acceso.')),
+    callback:response=>response.access_token?resolve(withExpiry?{auth:response.access_token,until:Date.now()+1000*Math.max(0,Number(response.expires_in||3600)-60)}:response.access_token):reject(Error('Google no autorizó el acceso.')),
     error_callback:()=>reject(Error('La autorización de Google se cerró o no pudo abrirse.'))
    });
    client.requestAccessToken({prompt});
@@ -657,7 +657,11 @@
    write({...saved,cards:rated(c,ok,ok?259200000:3600000),board:ok?{...saved.board,[c.id]:{term:c.term,translation:c.translation,example:c.example}}:saved.board});
   }
  };
- window.klevyVocabulary={guided,prepareGoogle:prepare,authorizeDrive:()=>accessToken(googleConfig(),'select_account'),lookup,scene:container=>chalkboard(container,true),open:quick=>draw('',quick),resume(){
+ window.klevyVocabulary={guided,prepareGoogle:prepare,reloadAfterSync(){
+  lastRaw=localStorage.getItem(key);
+  saved=JSON.parse(lastRaw)||{file:'',cards:[]};
+  practice=null;
+ },authorizeDrive:()=>accessToken(googleConfig(),'select_account',true),lookup,scene:container=>chalkboard(container,true),open:quick=>draw('',quick),resume(){
   return practice&&!practice.finished?{position:practice.results.length+1,total:practice.cards.length}:null;
  }};
 })();

@@ -52,7 +52,7 @@
     return;
    }
    try{
-    localStorage.setItem(key,JSON.stringify([...entries,item]));
+    localStorage.setItem(key,JSON.stringify([...entries,item]));window.klevySync?.changed();
    }catch{
     status.textContent='No se pudo guardar la corrección en este navegador.';
     return;

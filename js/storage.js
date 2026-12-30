@@ -47,7 +47,7 @@ function write(value,replace=false){
   const actual=localStorage.getItem(key);
   if(!replace&&((readable&&actual!==lastRaw)||(!readable&&actual!==null))){report('conflict');return false}
   const raw=JSON.stringify(value);
-  if(raw!==actual)localStorage.setItem(key,raw);
+  if(raw!==actual){localStorage.setItem(key,raw);window.klevySync?.changed();}
   lastRaw=raw;originalRaw=raw;readable=true;report('');return true;
  }catch{report('blocked');return false}
 }
@@ -64,8 +64,8 @@ function download(original=false){
  downloadRaw(raw,original?'klevy-datos-anteriores.json':'klevy-progreso-'+new Date().toISOString().slice(0,10)+'.json');
  document.querySelector('#storage-copy-status').textContent='Se solicitó la descarga. Conservá el archivo como copia de tus datos; no contiene grabaciones de audio.';
 }
-function capture(){
- window.klevyProductive?.flush?.();
+function capture(flush=true){
+ if(flush)window.klevyProductive?.flush?.();
  let actual;try{actual=localStorage.getItem(key)}catch{report('blocked');throw Error('No se puede acceder al guardado. Habilitá el almacenamiento y volvé a intentar.')}
  if(applyingRestore||issue==='conflict'||(readable?actual!==lastRaw:actual!==null)){
   report('conflict');throw Error('El progreso cambió. Recargá Klevy y volvé a seleccionar la copia.');
@@ -110,5 +110,10 @@ window.addEventListener('storage',event=>{
  if(event.key!==key&&event.key!==null)return;
  try{if(event.storageArea===localStorage&&localStorage.getItem(key)!==lastRaw&&issue!=='corrupt')report('conflict')}catch{if(!issue)report('blocked')}
 });
-return {load,write,download,downloadRaw,capture,recovery,restore,vocabularyRaw,vocabularyKey,clearRecovery,exportWith:fn=>{exporter=fn},bind:getter=>{getState=getter},valid,get status(){return applyingRestore?'restoring':issue||'saved'}};
+function resumeSync(){
+ if(!applyingRestore||localStorage.getItem(key)!==lastRaw)throw Error('Recargá Klevy para ver los cambios.');
+ Object.assign(getState(),JSON.parse(lastRaw));
+ applyingRestore=false;
+}
+return {resumeSync,load,write,download,downloadRaw,capture,recovery,restore,vocabularyRaw,vocabularyKey,clearRecovery,exportWith:fn=>{exporter=fn},bind:getter=>{getState=getter},valid,get status(){return applyingRestore?'restoring':issue||'saved'}};
 })();

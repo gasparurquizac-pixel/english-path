@@ -703,7 +703,7 @@ const level=document.querySelector("#level");
  }
  function record(){
   const today=dateKey(new Date()),first=!read().has(today);
-  if(first||pending.size)merge([today]);
+  if(first||pending.size){merge([today]);window.klevySync?.changed();}
   refresh();
   if(first)celebrate();
  }
@@ -771,7 +771,7 @@ const level=document.querySelector("#level");
  window.addEventListener('klevy:productive-completed',record);
 })();
 </script>
-<script src="js/storage.js?v=2"></script>
+<script src="js/storage.js?v=auto1"></script>
 <script>
 
 let state={answers:0,correct:0,completed:[],level:"B1"};
@@ -957,7 +957,7 @@ window.addEventListener("pagehide",stopVoice);
 
 
 
-<script src="js/personal-corrections.js?v=streak1"></script>
+<script src="js/personal-corrections.js?v=auto1"></script>
 <script src="js/speaking-writing.js?v=corrections"></script>
 
 
@@ -996,7 +996,7 @@ window.addEventListener("pagehide",stopVoice);
  };
 })();
 </script>
-<script src="js/personal-vocabulary.js?v=streak1"></script>
+<script src="js/personal-vocabulary.js?v=auto1"></script>
 <script src="js/mode.js"></script>
 <script src="js/guided.js"></script>
 <script src="js/weekly.js"></script>
@@ -1012,7 +1012,7 @@ function cleanup(){window.klevyNews?.cancel();window.klevyListening?.cancel();wi
 function top(){window.scrollTo({top:0,behavior:'instant'})}
 function mark(){mainNav.style.setProperty('--nav-index',Math.max(0,['today','explore','learning'].indexOf(group)));root.dataset.simpleGroup=group;for(const b of mainNav.querySelectorAll('button')){const active=b.id==='nav-'+group;if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}document.title='Klevy · '+({today:'Hoy',explore:'Explorar',learning:'Mi aprendizaje'}[group]||'Inglés')}
 function goBack(label,action){back.hidden=!label;back.textContent=label?'← '+label:'';back.onclick=()=>{cleanup();action?.();top()}}
-function page(name,title,subtitle,body){screen=name;root.innerHTML=`<section class="panel simple-page" data-simple-screen="${name}"><p class="study-kicker">${state.level} · ${group==='learning'?'MI APRENDIZAJE':group==='today'?'HOY':'EXPLORAR'}</p><h2>${E(title)}</h2>${subtitle?`<p class="simple-intro">${E(subtitle)}</p>`:''}${body}</section>`;mark()}
+function page(name,title,subtitle,body){window.klevySync?.screenChanged();screen=name;root.innerHTML=`<section class="panel simple-page" data-simple-screen="${name}"><p class="study-kicker">${state.level} · ${group==='learning'?'MI APRENDIZAJE':group==='today'?'HOY':'EXPLORAR'}</p><h2>${E(title)}</h2>${subtitle?`<p class="simple-intro">${E(subtitle)}</p>`:''}${body}</section>`;mark()}
 function menuButton(id,title,subtitle){return `<button class="simple-choice" id="${id}"><span><strong>${E(title)}</strong><small>${E(subtitle)}</small></span><span aria-hidden="true">→</span></button>`}
 function today(){busy=true;cleanup();group='today';oldDaily();const plan=window.klevyDaily.getPlan(),answered=plan.items.filter(x=>plan.answers[x.type+':'+x.index]).length;
 const actions={review:document.querySelector('#daily-start')?.onclick,speaking:document.querySelector('#daily-speaking')?.onclick,writing:document.querySelector('#daily-writing')?.onclick};
@@ -1148,7 +1148,7 @@ document.head.append(style);window.klevySimple={today,explore,learning,open,stat
 
 <script src="js/comfort.js?v=4"></script>
 <script src="backup.js?v=4" defer></script>
-<script src="js/progress-sync.js?v=2" defer></script>
+<script src="js/progress-sync.js?v=auto1" defer></script>
 <script>
 (()=>{
  const root=document.querySelector('#app'), bar=document.createElement('div');

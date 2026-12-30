@@ -119,9 +119,9 @@ function merge(a,b){
  a.vocabulary.board={...b.vocabulary.board,...a.vocabulary.board};
  return a;
 }
-function snapshot(){
+function snapshot(flush=true){
  guard(store.status==='saved','Primero resolvé el aviso de guardado de Klevy.');
- return {...store.capture(),days:localStorage.getItem(daysKey),corrections:localStorage.getItem(correctionsKey)};
+ return {...store.capture(flush),days:localStorage.getItem(daysKey),corrections:localStorage.getItem(correctionsKey)};
 }
 function apply(packet,token){
  const data=JSON.parse(token.live);
@@ -152,7 +152,7 @@ function apply(packet,token){
 async function request(auth,url,options={}){
  const res=await fetch(url,{...options,cache:'no-store',signal:AbortSignal.timeout(30000),headers:{...options.headers,Authorization:'Bearer '+auth}});
  if(!res.ok){
-  if(res.status===401)throw Error('La sesión de Google venció. Volvé a conectar.');
+  if(res.status===401)throw Object.assign(Error('La sesión de Google venció. Volvé a conectar.'),{expired:true});
   if(res.status===403)throw Error('Google Drive no autorizó la operación. Revisá el permiso para los archivos de Klevy y que Drive API esté habilitada.');
   throw Error('Google Drive no pudo completar la operación. Volvé a sincronizar.');
  }
@@ -185,7 +185,9 @@ const dialog=document.createElement('dialog');
 dialog.id='sync-dialog';
 dialog.setAttribute('aria-labelledby','sync-title');
 dialog.innerHTML=`<header><h2 id="sync-title">Sincronizar progreso</h2><button type="button" aria-label="Cerrar" id="sync-close">×</button></header>
-<p>Usá la misma cuenta de Google en ambos dispositivos. Sincronizá al terminar de practicar y al abrir Klevy en el otro dispositivo.</p>
+<p>Usá la misma cuenta de Google en ambos dispositivos. </p>
+<label style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="sync-auto" style="width:20px;height:20px">Sincronizar automáticamente con Drive</label>
+<p>Mientras esta pestaña tenga acceso, Klevy guarda tus cambios y busca avances del otro dispositivo. Al volver a abrir la app o si vence el permiso, reconectá Google.</p>
 <p id="sync-last"></p>
 <details><summary>Qué se guarda en Drive</summary><p>Un archivo privado por dispositivo con respuestas, textos, racha, cuaderno, correcciones, frases propias y pizarrón. Mantené esos archivos sin compartir. La planilla, las grabaciones y los permisos de Google quedan fuera.</p>
 <p>Las actividades se combinan. Para un mismo ejercicio se toma la última respuesta. Un borrado local no elimina la copia de Drive y los datos pueden volver a aparecer. La copia anterior se puede recuperar en Mi progreso.</p></details>
@@ -197,11 +199,145 @@ css.textContent=`#sync-dialog{width:min(480px,94vw);max-height:86dvh;border:0;bo
 document.head.append(css);
 const el=id=>dialog.querySelector('#sync-'+id),button=el('action'),status=el('status');
 let pending=null,busy=false,epoch=0;
+// Keep the Google grant in memory only. The preference survives a new tab, the grant does not.
+let grant=null,working=false,dirty=false,waiting=false,timer,warning='',lastVersions='';
+const versions=files=>JSON.stringify(files.map(f=>[f.id,f.version]));
+const tr=(en,es)=>window.klevyMode?.english?en:es;
+function landing(){
+ return document.querySelector('#app > [data-simple-screen="today"],#app > [data-simple-screen="learning"],#app > [data-simple-screen="explore"]')?.dataset?.simpleScreen;
+}
+function paint(){
+ const info=readMeta();
+ const label=warning||(working?tr('Syncing…','Sincronizando…'):
+ !info.auto?'':!grant?tr('Reconnect Google','Reconectá Google'):
+ navigator.onLine===false?tr('Offline · saved here','Sin conexión · guardado local'):
+ dirty?tr('Changes pending','Cambios pendientes'):waiting?tr('Updates on return to menu','Cambios al volver al menú'):tr('Auto-sync on','Sincronización activa'));
+ const host=document.querySelector('#sync-launch');
+ if(host){
+  host.querySelector('small').textContent=[label,last()].filter(Boolean).join(' · ');
+  host.querySelector('#sync-open').textContent=info.auto&&!grant?tr('Reconnect','Reconectar'):tr('Sync','Sincronizar');
+  host.querySelector('#sync-open').disabled=working;
+  const pause=host.querySelector('#auto-pause');
+  if(pause){pause.hidden=!info.auto;pause.disabled=working}
+ }
+ const home=document.querySelector('#app > [data-simple-screen="today"]');
+ if(!home?.dataset)return;
+ let line=home.querySelector('#auto-status');
+ if(!info.auto){line?.remove();return}
+ if(!line){
+  line=document.createElement('button');line.type='button';line.id='auto-status';
+  line.style.cssText='display:block;margin:12px auto;padding:8px 14px;font-size:.83rem;max-width:100%';
+  line.onclick=()=>{window.klevySimple.learning();if(!grant)open()};
+  home.append(line);
+ }
+ const text='Google Drive · '+label;
+ if(line.textContent!==text)line.textContent=text;
+}
+function schedule(delay){
+ clearTimeout(timer);
+ if(grant)timer=setTimeout(runAuto,delay);
+}
+function changed(){
+ if(!grant)return;
+ if(!dirty)queueMicrotask(paint);
+ dirty=true;
+ if(!working)schedule(1800);
+}
+function screenChanged(){
+ queueMicrotask(()=>{
+  if(!landing())return;
+  paint();
+  if(grant&&!working&&(waiting||dirty))schedule(350);
+ });
+}
+function validGrant(g){
+ const meta=readMeta();
+ return g===grant&&meta.auto&&meta.owner===g.owner&&meta.device===g.device&&g.until>Date.now();
+}
+function stopAuto(){
+ grant=null;clearTimeout(timer);warning='';waiting=false;
+ localStorage.setItem(metaKey,JSON.stringify({...readMeta(),auto:false}));
+ paint();
+}
+function activate(g){
+ grant=g;dirty=false;waiting=false;lastVersions='';warning='';
+ paint();schedule(10000);
+}
+async function runAuto(){
+ if(!grant||working)return;
+ if(document.hidden&&!dirty){schedule(60000);return}
+ if(dialog.open||busy||navigator.onLine===false){paint();schedule(15000);return}
+ const g=grant;
+ working=true;warning='';paint();
+ let delay=60000;
+ try{
+  if(!validGrant(g)){grant=null;return}
+  const files=await list(g.auth);
+  if(!dirty&&!waiting&&versions(files)===lastVersions)return;
+  // Do not flush a live writing draft or replace an exercise mid-answer.
+  const token=snapshot(false),packet=check(makePacket(token)),before=JSON.stringify(packet);
+  let own='';
+  for(const file of files){
+   const other=check(await request(g.auth,drive+'files/'+file.id+'?alt=media'));
+   if(file.appProperties.device===g.device)own=JSON.stringify(other);
+   merge(packet,other);
+  }
+  check(packet);
+  const merged=JSON.stringify(packet);
+  if(versions(await list(g.auth))!==versions(files)||JSON.stringify(token)!==JSON.stringify(snapshot(false))){
+   dirty=true;delay=2200;return;
+  }
+  if(!validGrant(g)){grant=null;return}
+  if(merged!==own){
+   const uploaded=await uploadPacket(g.auth,g.device,files,packet);
+   guard(uploaded.id);
+  }
+  if(!validGrant(g)){grant=null;return}
+  if(JSON.stringify(token)!==JSON.stringify(snapshot(false))){dirty=true;delay=2000;return}
+  dirty=false;waiting=merged!==before;
+  lastVersions=versions(files);
+  const screen=landing();
+  if(waiting&&['today','explore','learning'].includes(screen)&&!document.hidden&&!document.querySelector('dialog[open],#app details[open],#app input:focus,#app textarea:focus,#app select:focus')){
+   install(packet,token,screen);
+   waiting=false;
+  }
+  localStorage.setItem(metaKey,JSON.stringify({...readMeta(),at:Date.now()}));
+ }catch(error){
+  if(error.expired)grant=null;
+  else warning=tr('Sync pending · retrying','Sincronización pendiente · reintentando');
+  delay=30000;
+ }finally{
+  working=false;paint();schedule(dirty&&!warning?Math.min(delay,2200):delay);
+ }
+}
+function install(packet,token,screen){
+ apply(packet,token);
+ try{
+  store.resumeSync();
+  window.klevyVocabulary.reloadAfterSync();
+  window.klevyPracticeDays.grow();
+  window.klevySimple[screen]();
+ }catch(error){location.reload();throw error}
+}
+function wake(){
+ if(grant&&!working)schedule(150);
+}
+window.addEventListener('online',wake);
+window.addEventListener('offline',paint);
+window.addEventListener('pageshow',wake);
+window.addEventListener('storage',event=>{
+ if(event.key===metaKey&&grant&&!validGrant(grant)){grant=null;clearTimeout(timer);paint()}
+});
+document.addEventListener?.('visibilitychange',()=>{
+ if(!document.hidden)wake();
+ else if(dirty&&grant&&!working)runAuto();
+});
+
 function last(){
  const info=readMeta();
  return info.at?'Última sincronización · '+new Date(info.at).toLocaleString('es-AR',{dateStyle:'short',timeStyle:'short'}):'Solo en este dispositivo';
 }
-function release(){epoch++;pending=null;busy=false}
+function release(){epoch++;pending=null;busy=false;if(grant&&dirty)schedule(500)}
 function reset(){
  pending=null;
  button.textContent='Conectar con Google';
@@ -212,6 +348,8 @@ dialog.onclose=release;
 dialog.oncancel=e=>{if(busy)e.preventDefault()};
 function lock(value){busy=value;button.disabled=value;el('close').disabled=value;dialog.setAttribute('aria-busy',String(value))}
 async function open(){
+ if(working)return;
+ el('auto').checked=readMeta().auto!==false;
  const id=++epoch;
  reset();el('last').textContent=last();dialog.showModal();lock(true);el('close').disabled=false;
  status.textContent='Preparando la conexión…';
@@ -224,12 +362,14 @@ async function open(){
 }
 async function preview(){
  status.textContent='Esperando la autorización de Google…';
- let timer,auth;
+ let timeout,auth,until;
  try{
-  auth=await Promise.race([window.klevyVocabulary.authorizeDrive(),new Promise((_,reject)=>{
-   timer=setTimeout(()=>reject(Error('La autorización tardó demasiado. Volvé a conectar con Google.')),90000);
+  const response=await Promise.race([window.klevyVocabulary.authorizeDrive(),new Promise((_,reject)=>{
+   timeout=setTimeout(()=>reject(Error('La autorización tardó demasiado. Volvé a conectar con Google.')),90000);
   })]);
- }finally{clearTimeout(timer)}
+   auth=response.auth||response;
+  until=response.until;
+ }finally{clearTimeout(timeout)}
  status.textContent='Revisando tus archivos de Klevy…';
  const account=(await request(auth,drive+'about?fields=user(permissionId,emailAddress,displayName)')).user;
  const meta=readMeta();
@@ -240,13 +380,13 @@ async function preview(){
  const before=count(packet.data.practice),phrases=packet.vocabulary.cards.length;
  for(const file of files)merge(packet,check(await request(auth,drive+'files/'+file.id+'?alt=media')));
  check(packet);
- pending={auth,files,token,packet,owner:account.permissionId,device:meta.device||crypto.randomUUID()};
+ pending={auth,until,files,token,packet,owner:account.permissionId,device:meta.device||crypto.randomUUID()};
  status.textContent=account.emailAddress;
- el('summary').textContent=(files.length?'Al combinar':'Primera copia en Google Drive')+' · '+count(packet.data.practice)+' ejercicios (+'+(count(packet.data.practice)-before)+'), '+packet.vocabulary.cards.length+' frases propias (+'+(packet.vocabulary.cards.length-phrases)+') y '+packet.days.length+' días de práctica. Al guardar se recargará Klevy.';
+ el('summary').textContent=(files.length?'Al combinar':'Primera copia en Google Drive')+' · '+count(packet.data.practice)+' ejercicios (+'+(count(packet.data.practice)-before)+'), '+packet.vocabulary.cards.length+' frases propias (+'+(packet.vocabulary.cards.length-phrases)+') y '+packet.days.length+' días de práctica.';
  button.textContent='Combinar y guardar';
 }
 async function commit(){
- const {auth,files,token,packet,device,owner}=pending;
+ const {auth,until,files,token,packet,device,owner}=pending;
  status.textContent='Guardando el progreso…';
  const latest=await list(auth);
  guard(JSON.stringify(latest.map(f=>[f.id,f.version]))===JSON.stringify(files.map(f=>[f.id,f.version])),'El progreso cambió en Drive. Volvé a sincronizar.');
@@ -256,12 +396,17 @@ async function commit(){
  localStorage.setItem(metaKey,JSON.stringify({...meta,owner,device}));
  const uploaded=await uploadPacket(auth,device,files,packet);
  guard(uploaded.id,'No se pudo confirmar la copia de Drive.');
- try{
-  apply(packet,token);
- }catch(e){
-  throw Error('Drive guardó la copia. No se pudo aplicar en este dispositivo. '+e.message);
+ const auto=!!el('auto').checked&&until>Date.now();
+ if(auto){
+  install(packet,token,'learning');
+  localStorage.setItem(metaKey,JSON.stringify({owner,device,at:Date.now(),auto:true}));
+  pending=null;
+  dialog.close();
+  activate({auth,until,owner,device});
+  return;
  }
- try{localStorage.setItem(metaKey,JSON.stringify({owner,device,at:Date.now()}));sessionStorage.setItem('klevy-sync-success','1')}catch{}
+ apply(packet,token);
+ try{localStorage.setItem(metaKey,JSON.stringify({owner,device,at:Date.now(),auto:false}));sessionStorage.setItem('klevy-sync-success','1')}catch{}
  pending=null;location.reload();
 }
 button.onclick=async()=>{
@@ -275,10 +420,15 @@ button.onclick=async()=>{
 function mount(){
  const host=document.querySelector('#sync-launch');
  host.innerHTML='<div><strong>Progreso en Google Drive</strong><small></small></div><button id="sync-open" type="button" class="primary">Sincronizar</button>';
- host.querySelector('small').textContent=last();
- host.querySelector('button').onclick=open;
+ const pause=document.createElement('button');
+ pause.id='auto-pause';pause.type='button';pause.textContent=tr('Pause','Pausar');
+ pause.onclick=stopAuto;
+ host.firstElementChild.append(pause);
+ paint();
+ host.querySelector('#sync-open').onclick=open;
 }
-window.klevySync={mount,open};
+window.klevySync={mount,open,changed,screenChanged};
+if(readMeta().auto)paint();
 try{
  if(sessionStorage.getItem('klevy-sync-success')){
   sessionStorage.removeItem('klevy-sync-success');
