@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "selectionDay": "2026-12-29",
-  "checkedAt": "2026-12-29T18:47:07.912Z",
+  "selectionDay": "2026-12-30",
+  "checkedAt": "2026-12-30T18:25:20.565Z",
   "article": {
-    "id": "https://www.nasa.gov/image-article/dramatic-colorful-scene-in-orion-a/",
-    "title": "Dramatic, Colorful Scene in Orion A",
-    "url": "https://www.nasa.gov/image-article/dramatic-colorful-scene-in-orion-a/",
+    "id": "https://www.nasa.gov/image-article/snowy-chicago/",
+    "title": "Snowy Chicago",
+    "url": "https://www.nasa.gov/image-article/snowy-chicago/",
     "publisher": "NASA",
-    "publishedAt": "2026-12-29T15:23:02.000Z",
-    "excerpt": "Orion A, a giant cloud of interstellar gas and dust, is featured in this image released on Dec. 16, 2026. Clouds like this are ideal locations for star formation.",
+    "publishedAt": "2026-12-30T16:33:12.000Z",
+    "excerpt": "A wintry landscape surrounds Chicago, Illinois, along the southern shoreline of Lake Michigan in this Dec. 16, 2026, photograph taken from the International Space Station as it orbited 259 miles above Earth. The Little Kankakee River (right) seemingly cracks through the snow-covered ground. Keep up with space station activity on the International Space Station blog.",
     "textKind": "publisher-excerpt",
     "feed": "https://www.nasa.gov/feed/"
   }
