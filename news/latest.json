@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "selectionDay": "2026-12-30",
-  "checkedAt": "2026-12-30T18:25:20.565Z",
+  "selectionDay": "2026-12-31",
+  "checkedAt": "2026-12-31T18:40:32.125Z",
   "article": {
-    "id": "https://www.nasa.gov/image-article/snowy-chicago/",
-    "title": "Snowy Chicago",
-    "url": "https://www.nasa.gov/image-article/snowy-chicago/",
+    "id": "https://science.nasa.gov/solar-system/skywatching/skywatching-tips/whats-up-january-2027-skywatching-tips-from-nasa/",
+    "title": "What’s Up: January 2027 Skywatching Tips from NASA",
+    "url": "https://science.nasa.gov/solar-system/skywatching/skywatching-tips/whats-up-january-2027-skywatching-tips-from-nasa/",
     "publisher": "NASA",
-    "publishedAt": "2026-12-30T16:33:12.000Z",
-    "excerpt": "A wintry landscape surrounds Chicago, Illinois, along the southern shoreline of Lake Michigan in this Dec. 16, 2026, photograph taken from the International Space Station as it orbited 259 miles above Earth. The Little Kankakee River (right) seemingly cracks through the snow-covered ground. Keep up with space station activity on the International Space Station blog.",
+    "publishedAt": "2026-12-31T17:00:05.000Z",
+    "excerpt": "A Supermoon, a Meteor Shower, and a Comet Find Venus near the crescent Moon, catch the Quadrantid meteor shower, and explore two craters on the year’s closest full Moon. Then, look for comet Encke!",
     "textKind": "publisher-excerpt",
     "feed": "https://www.nasa.gov/feed/"
   }
