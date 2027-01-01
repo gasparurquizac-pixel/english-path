@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "selectionDay": "2026-12-31",
-  "checkedAt": "2026-12-31T18:40:32.125Z",
+  "selectionDay": "2027-01-01",
+  "checkedAt": "2027-01-01T18:50:39.788Z",
   "article": {
-    "id": "https://science.nasa.gov/solar-system/skywatching/skywatching-tips/whats-up-january-2027-skywatching-tips-from-nasa/",
-    "title": "What’s Up: January 2027 Skywatching Tips from NASA",
-    "url": "https://science.nasa.gov/solar-system/skywatching/skywatching-tips/whats-up-january-2027-skywatching-tips-from-nasa/",
+    "id": "https://science.nasa.gov/earth/earth-observatory/2027-and-still-counting/",
+    "title": "2027 and Still Counting",
+    "url": "https://science.nasa.gov/earth/earth-observatory/2027-and-still-counting/",
     "publisher": "NASA",
-    "publishedAt": "2026-12-31T17:00:05.000Z",
-    "excerpt": "A Supermoon, a Meteor Shower, and a Comet Find Venus near the crescent Moon, catch the Quadrantid meteor shower, and explore two craters on the year’s closest full Moon. Then, look for comet Encke!",
+    "publishedAt": "2027-01-01T05:00:00.000Z",
+    "excerpt": "Cyclones, rock, sediment, and snow spell out the new year, which brings a few milestone numbers of its own.",
     "textKind": "publisher-excerpt",
     "feed": "https://www.nasa.gov/feed/"
   }
